@@ -40,9 +40,10 @@
     Part VIII        (DIFF) what is measured: the_casimir_stress_is_no_level, the_casimir_stress_along_the_plates,
                      the_casimir_tensor_is_not_the_metric, a_bound_shift_is_no_level, a_bound_shift_weighs_as_mass.
     Part IX          (CCP) the capstone the_cosmological_constant_problem_dissolved.
-  CHECKED. This file compiles on Lean 4.19.0 with Mathlib (the toolchain the repository pins) with no error. It prints
-    the #print axioms lines and four style notes of the linter unnecessarySeqFocus, one at each lemma of Parts I and
-    II whose closing step is re-pointed for Lean 4.33.1; the patch is carried verbatim.
+  CHECKED. This file compiles on Lean 4.33.1 with Mathlib with no error and no warning, and every #print axioms line,
+    the capstone included, depends on exactly [propext, Classical.choice, Quot.sound]. As first authored, with the step
+    of the PATCH note below at (-2), it compiled on Lean 4.19.0 with no error and four style notes of the linter
+    unnecessarySeqFocus, one at each lemma of Parts I and II whose closing step is re-pointed for Lean 4.33.1.
   PATCH (2026-11-29, for Lean 4.33.1; the check the RISKS note below calls for). One tactic step re-pointed, in
     CUTOFF.the_cut_off_vacuum_is_radiation_in_three_dimensions: the closing step linear_combination (-2) * hsq
     becomes linear_combination (-1) * hsq, because this toolchain's field_simp clears the denominators once, not
@@ -61,9 +62,10 @@
     is the record's own. Every capstone is pinned by #print axioms. Definitions close by simp only, never by unfold,
     in the new parts where a definition is opened inside a proof of a statement about it.
   RISKS. The stress is read in one plane of a boost; the three-dimensional statement is the pressure along an axis
-    over a set of wave vectors closed under the turn of the axes. Parts IV to IX have not yet been compiled on Lean
-    4.33.1; the cache of that toolchain was out of reach of the build machine. Run that check before the kernel is
-    pinned to 4.33.1.
+    over a set of wave vectors closed under the turn of the axes. A closing step that runs field_simp and then
+    linear_combination depends on how field_simp clears denominators, which changes between toolchains: the one step
+    the PATCH note re-points closes at (-1) on Lean 4.33.1 and at (-2) on Lean 4.19.0. The file is pinned to 4.33.1;
+    run it on that toolchain before any edit is pinned.
 -/
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Exp

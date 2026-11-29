@@ -142,7 +142,7 @@ The cosmological constant problem rests on a prediction, and no prediction was m
 
 ## Disclosure
 
-The gates, the logic, the screen and the criteria of this work are hand coded by the author, and the final conclusion is the author's. The Lean file is written by a language model under the author's direct supervision. Parts I to III of Appendix A are carried from the kernel of *No Time Machine as a New Mathematical Theorem* [8], public at repository commit b384749, with every statement, definition and proof unchanged; they carry the kernel of *The Arrow Has Two Branches* [6] in its form patched for Lean 4.33.1 at the author's direction. Parts IV to IX are written for this paper. Appendix A compiles on Lean 4.19.0 with Mathlib [15, 16], the toolchain the repository pins, with no error; its capstone `the_cosmological_constant_problem_dissolved` depends on Lean's three standard axioms. The twin of Appendix B compiles with gfortran, standard 2018, all warnings on, with none printed. The measured values of Sections 3 to 6 are taken from the papers cited.
+The gates, the logic, the screen and the criteria of this work are hand coded by the author, and the final conclusion is the author's. The Lean file is written by a language model under the author's direct supervision. Parts I to III of Appendix A are carried from the kernel of *No Time Machine as a New Mathematical Theorem* [8], public at repository commit b384749, with every statement, definition and proof unchanged; they carry the kernel of *The Arrow Has Two Branches* [6] in its form patched for Lean 4.33.1 at the author's direction. Parts IV to IX are written for this paper. Appendix A compiles on Lean 4.33.1 with Mathlib [15, 16] with no error and no warning; every #print axioms line, the capstone `the_cosmological_constant_problem_dissolved` included, depends on Lean's three standard axioms and on nothing else. The twin of Appendix B compiles with gfortran, standard 2018, all warnings on, with none printed. The measured values of Sections 3 to 6 are taken from the papers cited.
 
 ## References
 
@@ -172,7 +172,7 @@ The gates, the logic, the screen and the criteria of this work are hand coded by
 
 ## Appendix A · SPHYS_Cosmological_Constant_CC.lean
 
-The kernel of this paper, printed whole. Lean 4.19.0 with Mathlib, no axiom declared, no sorry. It compiles with no error. It prints the seventeen #print axioms lines at its end and four style notes of the linter, one at each of the four carried lemmas whose closing step is re-pointed for Lean 4.33.1, as its header records. Parts I to III carry the patch the author's 4.33.1 check passed; Parts IV to IX are compiled on 4.19.0. Every theorem named in Sections 1 to 10 is here under that name.
+The kernel of this paper, printed whole. Lean 4.33.1 with Mathlib, no axiom declared, no sorry. It compiles with no error and no warning, and it prints the seventeen #print axioms lines at its end, each on Lean's three standard axioms. The closing steps re-pointed for Lean 4.33.1, four carried in Parts I and II and one in Part VI, are recorded in its header. Every theorem named in Sections 1 to 10 is here under that name.
 
 ```lean
 /-
@@ -217,9 +217,16 @@ The kernel of this paper, printed whole. Lean 4.19.0 with Mathlib, no axiom decl
     Part VIII        (DIFF) what is measured: the_casimir_stress_is_no_level, the_casimir_stress_along_the_plates,
                      the_casimir_tensor_is_not_the_metric, a_bound_shift_is_no_level, a_bound_shift_weighs_as_mass.
     Part IX          (CCP) the capstone the_cosmological_constant_problem_dissolved.
-  CHECKED. This file compiles on Lean 4.19.0 with Mathlib (the toolchain the repository pins) with no error. It prints
-    the #print axioms lines and four style notes of the linter unnecessarySeqFocus, one at each lemma of Parts I and
-    II whose closing step is re-pointed for Lean 4.33.1; the patch is carried verbatim.
+  CHECKED. This file compiles on Lean 4.33.1 with Mathlib with no error and no warning, and every #print axioms line,
+    the capstone included, depends on exactly [propext, Classical.choice, Quot.sound]. As first authored, with the step
+    of the PATCH note below at (-2), it compiled on Lean 4.19.0 with no error and four style notes of the linter
+    unnecessarySeqFocus, one at each lemma of Parts I and II whose closing step is re-pointed for Lean 4.33.1.
+  PATCH (2026-11-29, for Lean 4.33.1; the check the RISKS note below calls for). One tactic step re-pointed, in
+    CUTOFF.the_cut_off_vacuum_is_radiation_in_three_dimensions: the closing step linear_combination (-2) * hsq
+    becomes linear_combination (-1) * hsq, because this toolchain's field_simp clears the denominators once, not
+    twice. No statement, definition or other proof changed. With this step the whole file compiles on Lean 4.33.1
+    with Mathlib with no error and no warning, and every #print axioms line, the capstone included, depends on
+    exactly [propext, Classical.choice, Quot.sound]. The as-authored text is preserved in the original bundle.
   STANDING. Read, not proved, each at its grade in the record: that the stress of the vacuum at a point is a symmetric
     tensor, read in the plane of a boost; that a mode of a free field carries half its frequency as zero-point energy
     and k^2 / (2 ω) as pressure; that the frame-free regularization of the sum, at one loop for free fields, has the
@@ -232,9 +239,10 @@ The kernel of this paper, printed whole. Lean 4.19.0 with Mathlib, no axiom decl
     is the record's own. Every capstone is pinned by #print axioms. Definitions close by simp only, never by unfold,
     in the new parts where a definition is opened inside a proof of a statement about it.
   RISKS. The stress is read in one plane of a boost; the three-dimensional statement is the pressure along an axis
-    over a set of wave vectors closed under the turn of the axes. Parts IV to IX have not yet been compiled on Lean
-    4.33.1; the cache of that toolchain was out of reach of the build machine. Run that check before the kernel is
-    pinned to 4.33.1.
+    over a set of wave vectors closed under the turn of the axes. A closing step that runs field_simp and then
+    linear_combination depends on how field_simp clears denominators, which changes between toolchains: the one step
+    the PATCH note re-points closes at (-1) on Lean 4.33.1 and at (-2) on Lean 4.19.0. The file is pinned to 4.33.1;
+    run it on that toolchain before any edit is pinned.
 -/
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Exp
@@ -830,7 +838,7 @@ theorem the_cut_off_vacuum_is_radiation_in_three_dimensions (K : Finset (ℝ × 
       rw [Real.sq_sqrt (by positivity)]
     simp only [px, py, pz]
     field_simp
-    linear_combination (-2) * hsq
+    linear_combination (-1) * hsq
   have hsum : ∑ k ∈ K, (px k + py k + pz k) = ∑ k ∈ K, freq3 k / 2 := Finset.sum_congr rfl each
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, exy, eyz, exy] at hsum
   linarith
