@@ -4,8 +4,15 @@ SPHYS_Quantum_Mechanics_CC.lean · the kernel of "Quantum Mechanics Subsumed by 
     number enters only where a registration is made: the frequency of a registration is the squared length of a
     projection, and the quantum is the count. Each of five readings of the accepted foundation is located and replaced
     by a theorem: the state read as a wave in space, one circle read as two natures, a collapse given an order no
-    record shows, a sorting read as a rewritten past, and a law that leaves out its record.
-  DESIGN. Nine parts.
+    record shows, a sorting read as a rewritten past, and a law that leaves out its record. The registration the law
+    leaves out is then made essential and given a criterion no observer sets: the writing of a record is a
+    registration when a reservoir holds its outcomes in perpendicular copies and the writing raised the reservoir's
+    entropy by k ln 2 for each bit those copies hold, the heat k T ln 2 at temperature T. Two consequences are
+    proved: registered outcomes keep every table of the friend of Wigner local, so the theory keeps absolute outcomes
+    and drops only the reversal of a registration; and a gravity that reads the record, its source moving between
+    registrations with the part of each force common to the unregistered internal states, gives a phase no rival
+    model gives and moves when a registration is made.
+  DESIGN. Eleven parts.
     Part I     (GEOM) geometry before number: no_registration_reads_the_phase,
                the_frequency_is_the_squared_cosine_of_the_angle, the_frequencies_of_one_registration_sum_to_one,
                the_spread_of_a_registration_is_set_by_its_frequencies,
@@ -39,13 +46,34 @@ SPHYS_Quantum_Mechanics_CC.lean · the kernel of "Quantum Mechanics Subsumed by 
     Part VII   (COUNT) the quantum is a count: one_quantum_registers_once, the_mean_square_bounds_the_square_mean,
                a_classical_wave_fires_both_detectors, every_distribution_has_mean_square_at_least_square_mean,
                every_classical_wave_fires_both_detectors.
-    Part VIII  (BOUND) the joint table and gravity: every_local_table_stays_within_two,
+    Part VIII  (BOUND) the joint table: every_local_table_stays_within_two,
                the_entangled_pair_reaches_two_root_two, two_root_two_exceeds_two, two_squares_within_eight, le_two_root_two,
                the_square_has_its_diagonal,
                no_setting_takes_the_pair_past_two_root_two, four_unit_vectors_stay_within_two_root_two,
-               every_state_keeps_four_registrations_within_two_root_two,
-               the_average_source_is_where_no_registration_finds_the_mass.
-    Part IX    (QM) the capstone quantum_mechanics_subsumed.
+               every_state_keeps_four_registrations_within_two_root_two.
+    Part IX    (REG) what counts as a registration, and the friend of Wigner: registers,
+               a_reversible_record_is_no_registration, a_registered_record_hides_every_cross_term,
+               bitsHeld, perpendicularCopies, registersEntropy, registersRecord,
+               the_heat_of_a_registration_is_kT_log_n, the_heat_form_is_the_entropy_form,
+               a_reversible_record_registers_at_no_temperature,
+               a_registered_record_hides_every_cross_term_of_its_laboratory,
+               a_record_whose_copies_overlap_never_registers, a_mass_whose_fringe_survives_was_never_registered,
+               a_mixture_of_local_tables_stays_within_two, the_mean_of_a_registration_is_within_one,
+               the_correlation_of_a_product_run_is_the_product_of_means, a_run_of_means_stays_within_two,
+               a_mixture_of_runs_of_means_stays_within_two.
+    Part X     (SOURCE) gravity reads the record: the_average_source_is_where_no_registration_finds_the_mass,
+               the_inverse_distance_bends, forceAlong, the_common_force_is_read_in_no_basis,
+               a_force_that_tells_the_branches_apart_moves_no_source,
+               a_force_that_acts_alike_on_every_internal_state_is_its_own_average,
+               a_definite_unregistered_spin_leaves_its_source_behind, the_trace_of_a_force_is_read_in_no_basis,
+               one_branch_keeps_its_whole_force, the_mean_field_reads_the_weights, the_source_is_not_the_mean_field,
+               the_source_phase_is_positive, the_quantized_phases_do_not_split, the_source_rule_entangles_nothing,
+               the_collapse_energy_is_positive, the_sources_pull_each_other_equally, a_run_need_not_balance,
+               the_runs_balance_on_their_average, a_registration_moves_the_energy_of_the_sources, registeredPhase,
+               the_registered_phase_is_the_mean_field_phase,
+               registering_mass_two_moves_mass_one, switchPhase, a_later_registration_gives_a_smaller_phase,
+               the_separation_in_proportion, the_source_rule_has_a_fingerprint_no_rival_shares.
+    Part XI    (QM) the capstone quantum_mechanics_subsumed.
   CHECKED. This file compiles on Lean 4.19.0 with Mathlib v4.19.0 and on Lean 4.33.1 with Mathlib 0df444a3, with no
     error and no warning on either, and no #print axioms line
     depends on an axiom beyond [propext, Classical.choice, Quot.sound]; a_twist_anywhere_is_no_pair_of_waves, a
@@ -55,16 +83,27 @@ SPHYS_Quantum_Mechanics_CC.lean · the kernel of "Quantum Mechanics Subsumed by 
     three or more dimensions); that a which-path record is a unit vector of a marker carried by each path; that the
     count of one quantum is one registration; that a classical wave is a random intensity split by the beam splitter
     in the ratio of its transmission; that the law of gravity is unquantized, its geometry a reading with no partner,
-    a premise carried from an earlier record where it is derived from that record's own premises. The correlation of
+    a premise carried from an earlier record where it is derived from that record's own premises; the criterion of a
+    registration (Part IX), a definition of the theory; and the source rule of Part X, that gravity reads registered
+    matter and that between registrations a body's source moves with the part of each force common to all its
+    unregistered internal states, a registration acting on a source only inside its own future light cone. The
+    phases of Part X are the Newtonian phases G m^2 tau / (hbar r) of point masses, as in the proposal of Bose and
+    coauthors. The correlation of
     the entangled pair is not read: Part IV derives it from the pair of Part II and the frequency of a registration.
   NON-NEGOTIABLE. No axiom declared, no sorry, no native_decide. Complex amplitudes are carried as real pairs, or as
     elements of an arbitrary commutative ring in the two twist theorems, or as vectors of an arbitrary real inner
     product space in the two theorems on four registrations, so no statement depends on the Complex API. Definitions close by simp only, never by unfold.
+    The criterion of Part IX is a definition, with its clause that no operation undoes a registration a premise
+    of the theory: no theorem here proves that nature registers by entropy, and no theorem of
+    Part X proves that gravity follows the source rule. They prove what follows if it does, and how far that is from
+    every rival.
   RISKS. Toolchains change their tactics. No closing step here runs field_simp before linear_combination, the
     pattern that breaks across toolchains; the one field_simp closes a cancellation on its own; each linear_combination states its coefficients against ring alone, and
     each division is cleared by div_self or a named lemma. Trigonometric.Basic is imported by name, since on 4.33.1
     Trigonometric.Deriv no longer brings π and cos_pi with it. The integrals of Part VII use only integral_nonneg,
     integral_add, integral_sub, integral_const_mul and integral_const, whose statements agree on both toolchains.
+    Part X clears its fractions by field_simp followed by ring, never by linear_combination, with every denominator
+    given to it as a nonzero hypothesis and written without halves (the split is 2h), the form checked on both.
 -/
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -879,6 +918,198 @@ theorem every_state_keeps_four_registrations_within_two_root_two {E : Type*} [No
   exact four_unit_vectors_stay_within_two_root_two (A ψ) (A' ψ) (B ψ) (B' ψ) (unit A hA hA2) (unit A' hA' hA'2)
     (unit B hB hB2) (unit B' hB' hB'2)
 
+/-! ## Part IX · REG · what counts as a registration, and the friend of Wigner -/
+/-- The heat clause of the criterion of a registration. The writing of a record is a registration when it released
+into a reservoir at least the heat `k T ln 2` for each bit the record holds (the clause of the copies is
+`registersRecord` below). RATIONALE: heat in a reservoir is a physical quantity that no observer's choice sets; a
+record that released none was written by a reversible turn and can be turned back, and the reversible law of Part VI
+never closes it into one outcome. DESIGN: a predicate on the heat `Q`, the energy `kT` of the reservoir's temperature
+and the bits of the record. NON-NEGOTIABLE: the criterion is a definition of the theory, read and not proved; the
+theorems prove what follows from it. -/
+def registers (Q kT bits : ℝ) : Prop := kT * Real.log 2 * bits ≤ Q
+
+/-- A record written by a reversible turn releases no heat, so at any temperature above zero it is no registration:
+the turned marker of Part III, which dims the fringe and can be turned back, never registered. -/
+theorem a_reversible_record_is_no_registration (kT bits : ℝ) (hT : 0 < kT) (hb : 0 < bits) :
+    ¬ registers 0 kT bits := by
+  intro h
+  simp only [registers] at h
+  have : 0 < kT * Real.log 2 * bits := mul_pos (mul_pos hT (Real.log_pos (by norm_num))) hb
+  linarith
+
+/-- What a laboratory shows when the reservoir that holds its record is left alone: the mean of a registration on the
+laboratory is the double sum of the laboratory terms `x i j`, each weighted by the overlap `g i j` of the reservoir's
+copies of outcomes `i` and `j`. Over any commutative ring, so complex amplitudes enter as they stand. -/
+def labMean {R : Type*} [CommRing R] {n : ℕ} (x g : Fin n → Fin n → R) : R := ∑ i, ∑ j, x i j * g i j
+
+/-- A registered record hides every cross term. When the reservoir's copies are perpendicular (`g i j` is one when
+`i = j` and zero otherwise), the laboratory's mean is the mixture of its outcomes: no registration on the laboratory
+alone reads a cross term between registered outcomes, so each registered outcome stands as a fact. RISK: this is the
+algebra of decoherence and holds in the accepted theory too; what the criterion adds is that the reservoir's copy,
+once heat has carried it, is not undone. -/
+theorem a_registered_record_hides_every_cross_term {R : Type*} [CommRing R] {n : ℕ} (x : Fin n → Fin n → R) :
+    labMean x (fun i j => if i = j then 1 else 0) = ∑ i, x i i := by
+  simp only [labMean]
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  simp [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
+
+/-- The bits a record holds: a record of `n` outcomes whose copies are perpendicular holds `log₂ n` bits. -/
+noncomputable def bitsHeld (n : ℕ) : ℝ := Real.log n / Real.log 2
+
+/-- Perpendicular copies: the reservoir's copies of outcomes `i` and `j` overlap by one when `i = j` and by zero
+otherwise. Over any commutative ring, so complex overlaps enter as they stand. -/
+def perpendicularCopies {R : Type*} [CommRing R] {n : ℕ} (g : Fin n → Fin n → R) : Prop :=
+  ∀ i j, g i j = if i = j then 1 else 0
+
+/-- The entropy clause of the criterion: the writing raised the reservoir's entropy `dS` by at least `k ln 2` for
+each of the `log₂ n` bits. An entropy is defined for every reservoir, in equilibrium or not, so the clause needs no
+temperature. -/
+def registersEntropy (dS k : ℝ) (n : ℕ) : Prop := k * Real.log 2 * bitsHeld n ≤ dS
+
+/-- The criterion of a registration, whole. The writing of a record of `n` outcomes is a registration when the
+reservoir holds the outcomes in perpendicular copies and the writing raised its entropy by at least `k ln 2` for each
+of the `log₂ n` bits the record then holds. RATIONALE: the bits are fixed by the copies and not by the weights of the
+outcomes, so no state and no observer sets them; a record whose copies overlap holds no registered bit. The theory's
+premise beside this definition: a registration ends in one outcome, and no operation undoes it. -/
+def registersRecord {R : Type*} [CommRing R] {n : ℕ} (g : Fin n → Fin n → R) (dS k : ℝ) : Prop :=
+  perpendicularCopies g ∧ registersEntropy dS k n
+
+/-- The heat a registration of `n` outcomes needs is `k T ln n`: `log₂ n` bits at `k T ln 2` each. -/
+theorem the_heat_of_a_registration_is_kT_log_n (kT : ℝ) (n : ℕ) :
+    kT * Real.log 2 * bitsHeld n = kT * Real.log n := by
+  have h2 : Real.log 2 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num))
+  simp only [bitsHeld]
+  calc kT * Real.log 2 * (Real.log n / Real.log 2) = kT * Real.log n * (Real.log 2 / Real.log 2) := by ring
+    _ = kT * Real.log n := by rw [div_self h2, mul_one]
+
+/-- At a reservoir of temperature `T > 0` the entropy clause is the heat clause: a heat `Q` raises the reservoir's
+entropy by `Q / T`, and `k T ln 2` of heat per bit is `k ln 2` of entropy per bit. -/
+theorem the_heat_form_is_the_entropy_form (Q T k : ℝ) (n : ℕ) (hT : 0 < T) :
+    registers Q (k * T) (bitsHeld n) ↔ registersEntropy (Q / T) k n := by
+  simp only [registers, registersEntropy]
+  rw [le_div_iff₀ hT]
+  have e : k * T * Real.log 2 * bitsHeld n = k * Real.log 2 * bitsHeld n * T := by ring
+  constructor
+  · intro h; linarith
+  · intro h; linarith
+
+/-- A record written by a reversible turn raises no entropy, so it is no registration of two or more outcomes at
+any temperature, zero included: the entropy clause has no temperature in it to vanish. -/
+theorem a_reversible_record_registers_at_no_temperature (k : ℝ) (n : ℕ) (hk : 0 < k) (hn : 2 ≤ n) :
+    ¬ registersEntropy 0 k n := by
+  intro h
+  simp only [registersEntropy] at h
+  rw [the_heat_of_a_registration_is_kT_log_n k n] at h
+  have hn' : (1 : ℝ) < n := by exact_mod_cast (by omega : 1 < n)
+  have : 0 < k * Real.log n := mul_pos hk (Real.log_pos hn')
+  linarith
+
+/-- A record the criterion registers hides every cross term from registrations on its laboratory alone: the
+theorem above, now on the records the criterion calls registered. An operation on the laboratory alone followed by a
+registration on it is a registration on it, so no operation on the laboratory alone returns a cross term; that none on
+laboratory and reservoir together undoes the registration is the theory's premise, not this theorem. -/
+theorem a_registered_record_hides_every_cross_term_of_its_laboratory {R : Type*} [CommRing R] {n : ℕ}
+    (x g : Fin n → Fin n → R) (dS k : ℝ) (h : registersRecord g dS k) : labMean x g = ∑ i, x i i := by
+  have hg : g = fun i j => if i = j then 1 else 0 := funext fun i => funext fun j => h.1 i j
+  rw [hg]; exact a_registered_record_hides_every_cross_term x
+
+/-- A record whose copies overlap never registers, whatever entropy its writing raised: it holds no registered bit,
+dims the fringe by its overlap (Part III), and the reversible law describes it whole. -/
+theorem a_record_whose_copies_overlap_never_registers {R : Type*} [CommRing R] {n : ℕ}
+    (g : Fin n → Fin n → R) (i j : Fin n) (hij : i ≠ j) (h : g i j ≠ 0) (dS k : ℝ) :
+    ¬ registersRecord g dS k := by
+  intro hr
+  have e := hr.1 i j
+  rw [if_neg hij] at e
+  exact h e
+
+/-- The record a mass in two places writes in a marker whose two copies overlap by `c`. -/
+def markerCopies (c : ℝ) : Fin 2 → Fin 2 → ℝ := fun i j => if i = j then 1 else c
+
+/-- A mass whose own fringe survives was never registered: a visibility above zero needs an overlap `c ≠ 0`, and a
+record whose copies overlap registers at no entropy. So each interferometer reads from its own fringe the hypothesis under
+which the source rule of Part X is applied to its mass. -/
+theorem a_mass_whose_fringe_survives_was_never_registered (w₁ w₂ c dS k : ℝ) (hV : 0 < visibility w₁ w₂ c) :
+    ¬ registersRecord (markerCopies c) dS k := by
+  have hc : c ≠ 0 := by
+    intro h0
+    rw [h0] at hV
+    simp only [visibility, abs_zero, mul_zero] at hV
+    exact lt_irrefl 0 hV
+  exact a_record_whose_copies_overlap_never_registers (markerCopies c) 0 1 (by decide)
+    (by simp [markerCopies, hc]) dS k
+
+/-- The friend of Wigner. When each friend's outcome is registered, so that it stands as a fact in every run `k` with
+frequency `p k`, every table of the four registrations is a mixture of local tables, and its sum
+`S = a b + a b′ + a′ b − a′ b′` stays within two in size. RATIONALE: the no-go theorems of Frauchiger and Renner and of
+Bong and coauthors take absolute outcomes, local agency, free settings and the universal reach of the reversible law,
+and show that they cannot all hold, since the reversible law reaches `2√2` (Part VIII). This theorem keeps the first
+three and gives their bound; the assumption the theory drops is the fourth, and only where an operation would undo a
+registration. DESIGN: each run is a local table (`every_local_table_stays_within_two`), and a mixture of numbers
+within two is within two. -/
+theorem a_mixture_of_local_tables_stays_within_two {n : ℕ} (p a a' b b' : Fin n → ℝ) (hp : ∀ k, 0 ≤ p k)
+    (hs : ∑ k, p k = 1) (ha : ∀ k, a k = 1 ∨ a k = -1) (ha' : ∀ k, a' k = 1 ∨ a' k = -1)
+    (hb : ∀ k, b k = 1 ∨ b k = -1) (hb' : ∀ k, b' k = 1 ∨ b' k = -1) :
+    |∑ k, p k * (a k * b k + a k * b' k + a' k * b k - a' k * b' k)| ≤ 2 := by
+  calc |∑ k, p k * (a k * b k + a k * b' k + a' k * b k - a' k * b' k)|
+      ≤ ∑ k, |p k * (a k * b k + a k * b' k + a' k * b k - a' k * b' k)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k, p k * 2 := by
+        apply Finset.sum_le_sum
+        intro k _
+        rw [abs_mul, abs_of_nonneg (hp k)]
+        exact mul_le_mul_of_nonneg_left
+          (every_local_table_stays_within_two _ _ _ _ (ha k) (ha' k) (hb k) (hb' k)) (hp k)
+    _ = 2 := by rw [← Finset.sum_mul, hs, one_mul]
+
+/-- The mean of a registration of two outcomes, scored `+1` and `−1` with frequencies `pu` and `pd`, is within one in
+size. -/
+theorem the_mean_of_a_registration_is_within_one (pu pd : ℝ) (hu₀ : 0 ≤ pu) (hd₀ : 0 ≤ pd) (hs : pu + pd = 1) :
+    |pu - pd| ≤ 1 :=
+  abs_le.mpr ⟨by linarith, by linarith⟩
+
+/-- A run of a registered pair holds each side in the state of its registered outcome, so the two sides register
+independently: the correlation of the run is the product of the two means. -/
+theorem the_correlation_of_a_product_run_is_the_product_of_means (pu pd qu qd : ℝ) :
+    pu * qu * (1 * 1) + pu * qd * (1 * (-1)) + pd * qu * ((-1) * 1) + pd * qd * ((-1) * (-1))
+      = (pu - pd) * (qu - qd) := by
+  ring
+
+/-- A run whose four settings give means within one in size keeps `S` within two: the bound of local tables holds in
+the interior of the answers as at their ends. -/
+theorem a_run_of_means_stays_within_two (α α' β β' : ℝ) (hα : |α| ≤ 1) (hα' : |α'| ≤ 1) (hβ : |β| ≤ 1)
+    (hβ' : |β'| ≤ 1) : |α * β + α * β' + α' * β - α' * β'| ≤ 2 := by
+  have e : α * β + α * β' + α' * β - α' * β' = α * (β + β') + α' * (β - β') := by ring
+  have hu : |α * (β + β')| ≤ |β + β'| := by
+    rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hα
+  have hv : |α' * (β - β')| ≤ |β - β'| := by
+    rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hα'
+  have h3 : |β + β'| + |β - β'| ≤ 2 := by
+    rcases abs_le.mp hβ with ⟨b1, b2⟩
+    rcases abs_le.mp hβ' with ⟨c1, c2⟩
+    rcases abs_cases (β + β') with ⟨h, _⟩ | ⟨h, _⟩ <;>
+      rcases abs_cases (β - β') with ⟨k, _⟩ | ⟨k, _⟩ <;> linarith
+  rw [e, abs_le]
+  rcases abs_cases (α * (β + β')) with ⟨p, _⟩ | ⟨p, _⟩ <;>
+    rcases abs_cases (α' * (β - β')) with ⟨q, _⟩ | ⟨q, _⟩ <;> constructor <;> linarith
+
+/-- The friend of Wigner, for the runs a registered pair gives. When every friend's outcome is registered, each run
+is a product of means within one, and every table of the four registrations, a mixture of such runs, keeps `S` within
+two. The theorem above on answers `±1` is its limit. -/
+theorem a_mixture_of_runs_of_means_stays_within_two {n : ℕ} (p α α' β β' : Fin n → ℝ) (hp : ∀ k, 0 ≤ p k)
+    (hs : ∑ k, p k = 1) (hα : ∀ k, |α k| ≤ 1) (hα' : ∀ k, |α' k| ≤ 1) (hβ : ∀ k, |β k| ≤ 1)
+    (hβ' : ∀ k, |β' k| ≤ 1) :
+    |∑ k, p k * (α k * β k + α k * β' k + α' k * β k - α' k * β' k)| ≤ 2 := by
+  calc |∑ k, p k * (α k * β k + α k * β' k + α' k * β k - α' k * β' k)|
+      ≤ ∑ k, |p k * (α k * β k + α k * β' k + α' k * β k - α' k * β' k)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k, p k * 2 := by
+        apply Finset.sum_le_sum
+        intro k _
+        rw [abs_mul, abs_of_nonneg (hp k)]
+        exact mul_le_mul_of_nonneg_left
+          (a_run_of_means_stays_within_two _ _ _ _ (hα k) (hα' k) (hβ k) (hβ' k)) (hp k)
+    _ = 2 := by rw [← Finset.sum_mul, hs, one_mul]
+
+/-! ## Part X · SOURCE · gravity reads the record -/
 /-- A gravity sourced by the average of a superposed mass puts the source where no registration ever finds the mass. -/
 theorem the_average_source_is_where_no_registration_finds_the_mass (w₁ w₂ x₁ x₂ : ℝ) (h₁ : 0 < w₁)
     (h₂ : 0 < w₂) (hw : w₁ + w₂ = 1) (hx : x₁ ≠ x₂) :
@@ -895,13 +1126,303 @@ theorem the_average_source_is_where_no_registration_finds_the_mass (w₁ w₂ x�
     · linarith
     · exact hx (by linarith)
 
-/-! ## Part IX · QM · the capstone -/
+/-- The inverse distance bends: for `0 < Δ < d`, twice `1/d` is less than `1/(d − Δ) + 1/(d + Δ)`. Each
+separation below from the mean field and from quantized gravity rests on it; the separation from conditional gravity
+rests on the inverse distance falling. -/
+theorem the_inverse_distance_bends (d Δ : ℝ) (h0 : 0 < Δ) (h1 : Δ < d) :
+    2 / d < 1 / (d - Δ) + 1 / (d + Δ) := by
+  have ha : 0 < d - Δ := by linarith
+  have hb : 0 < d + Δ := by linarith
+  have hd : 0 < d := by linarith
+  have key : 1 / (d - Δ) + 1 / (d + Δ) - 2 / d = 2 * Δ ^ 2 / ((d - Δ) * (d + Δ) * d) := by
+    field_simp
+    ring
+  have : 0 < 2 * Δ ^ 2 / ((d - Δ) * (d + Δ) * d) := by positivity
+  linarith
+
+/-- The size of the force `F = [[a, b + i c], [b − i c, e]]` along a unit direction `u = (x0 + i y0, x1 + i y1)` of
+a body's unregistered internal states, `⟨u, F u⟩`, each complex number carried as a real pair. The source rule averages
+a force over the internal states, finitely many, and reads its dependence on the body's place at the source point. -/
+def forceAlong (a e b c x0 y0 x1 y1 : ℝ) : ℝ :=
+  a * (x0 ^ 2 + y0 ^ 2) + e * (x1 ^ 2 + y1 ^ 2) + 2 * (b * (x0 * x1 + y0 * y1) - c * (x0 * y1 - y0 * x1))
+
+/-- The force common to a body's internal states is read in no basis: along any two perpendicular unit directions of its
+unregistered states, complex components included, the average of the force is `(a + e)/2`, half its trace. RATIONALE:
+the source rule moves a source with the common part of each force; this theorem makes that part a property of the
+force alone, the same in every set of perpendicular directions and reading none of the weights the state gives them.
+DESIGN: the second direction is the partner of the first turned by one complex number
+(`every_perpendicular_direction_is_a_turn_of_the_partner`), and the two cross terms cancel. -/
+theorem the_common_force_is_read_in_no_basis (a e b c ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 : ℝ)
+    (hu : ur0 ^ 2 + ui0 ^ 2 + ur1 ^ 2 + ui1 ^ 2 = 1) (hv : vr0 ^ 2 + vi0 ^ 2 + vr1 ^ 2 + vi1 ^ 2 = 1)
+    (hor : regRe ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) (hoi : regIm ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) :
+    (forceAlong a e b c ur0 ui0 ur1 ui1 + forceAlong a e b c vr0 vi0 vr1 vi1) / 2 = (a + e) / 2 := by
+  obtain ⟨μr, μi, h0, h1, h2, h3⟩ :=
+    every_perpendicular_direction_is_a_turn_of_the_partner ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 hu hor hoi
+  subst h0 h1 h2 h3
+  simp only [forceAlong]
+  linear_combination ((a + e) - (a * (ur1 ^ 2 + ui1 ^ 2) + e * (ur0 ^ 2 + ui0 ^ 2)
+      + 2 * (b * ((-ur1) * ur0 + ui1 * (-ui0)) - c * ((-ur1) * (-ui0) - ui1 * ur0))) * (μr ^ 2 + μi ^ 2)) / 2 * hu
+    + (a * (ur1 ^ 2 + ui1 ^ 2) + e * (ur0 ^ 2 + ui0 ^ 2)
+      + 2 * (b * ((-ur1) * ur0 + ui1 * (-ui0)) - c * ((-ur1) * (-ui0) - ui1 * ur0))) / 2 * hv
+
+/-- A force that tells the branches apart moves no source: the magnet of a Stern and Gerlach split pulls one spin with
+`f` and the other with `−f`, and its common part is zero in every basis. -/
+theorem a_force_that_tells_the_branches_apart_moves_no_source (f ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 : ℝ)
+    (hu : ur0 ^ 2 + ui0 ^ 2 + ur1 ^ 2 + ui1 ^ 2 = 1) (hv : vr0 ^ 2 + vi0 ^ 2 + vr1 ^ 2 + vi1 ^ 2 = 1)
+    (hor : regRe ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) (hoi : regIm ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) :
+    (forceAlong f (-f) 0 0 ur0 ui0 ur1 ui1 + forceAlong f (-f) 0 0 vr0 vi0 vr1 vi1) / 2 = 0 := by
+  rw [the_common_force_is_read_in_no_basis f (-f) 0 0 ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 hu hv hor hoi]
+  ring
+
+/-- A force that acts alike on every internal state, `a` times the identity, has the size `a` along every unit
+direction, and so it is its own average: the source moves with it whole. The pulls of gravity, of a support and of an
+electric charge act so on a body's internal states. -/
+theorem a_force_that_acts_alike_on_every_internal_state_is_its_own_average (a ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 : ℝ)
+    (hu : ur0 ^ 2 + ui0 ^ 2 + ur1 ^ 2 + ui1 ^ 2 = 1) (hv : vr0 ^ 2 + vi0 ^ 2 + vr1 ^ 2 + vi1 ^ 2 = 1)
+    (hor : regRe ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) (hoi : regIm ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 = 0) :
+    forceAlong a a 0 0 ur0 ui0 ur1 ui1 = a ∧
+      (forceAlong a a 0 0 ur0 ui0 ur1 ui1 + forceAlong a a 0 0 vr0 vi0 vr1 vi1) / 2 = a := by
+  constructor
+  · simp only [forceAlong]; linear_combination a * hu
+  · rw [the_common_force_is_read_in_no_basis a a 0 0 ur0 ui0 ur1 ui1 vr0 vi0 vr1 vi1 hu hv hor hoi]; ring
+
+/-- The rule reads registrations and not states. A body in one definite spin state, `(1, 0)`, that no registration
+has read, in a magnet that pulls the two spins with `f` and `−f`, is pulled with `f` along its state, while its source,
+averaged over both spins, is pulled with none: the body leaves its source behind until a registration reads it. -/
+theorem a_definite_unregistered_spin_leaves_its_source_behind (f : ℝ) :
+    forceAlong f (-f) 0 0 1 0 0 0 = f ∧
+      (forceAlong f (-f) 0 0 1 0 0 0 + forceAlong f (-f) 0 0 0 0 1 0) / 2 = 0 := by
+  constructor
+  · simp only [forceAlong]; ring
+  · simp only [forceAlong]; ring
+
+/-- For a body of `n` unregistered directions, the common part of a force is its trace over `n`, and the trace is read
+in no basis: any change of basis `P` with inverse `Q` leaves it. Over every commutative ring, complex amplitudes
+included as they stand. -/
+theorem the_trace_of_a_force_is_read_in_no_basis {R : Type*} [CommRing R] {n : ℕ}
+    (F P Q : Matrix (Fin n) (Fin n) R) (h : P * Q = 1) : Matrix.trace (Q * F * P) = Matrix.trace F := by
+  rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, h, Matrix.one_mul]
+
+/-- A body with one internal direction, its internal state fixed by a registration, keeps its whole force as the
+common part: its trace over one direction is the force. -/
+theorem one_branch_keeps_its_whole_force {R : Type*} [CommRing R] (F : Matrix (Fin 1) (Fin 1) R) :
+    Matrix.trace F = F 0 0 := by
+  simp [Matrix.trace]
+
+/-- The two-interferometer geometry. Mass one's branches sit at `∓h` about its centre, mass two's centre is at `d` and
+its branches at `d ∓ h`, the split of each being `2h`; `K = G m² τ / ħ`. Under the source rule, mass two, split and
+unregistered, keeps its source at its centre, which moves only with the part of the forces common to its internal states, and mass
+one's interferometer takes the phase `K (1/(d − h) − 1/(d + h))` between its branches. -/
+noncomputable def sourcePhase (K d h : ℝ) : ℝ := K * (1 / (d - h) - 1 / (d + h))
+
+/-- The same phase when mass two's source is spread over its branches with weights `w` and `1 − w`, the mean field of
+Schrödinger and Newton and of the prescriptions that source gravity by an expectation. Under quantized gravity mass
+one's phase at equal weights is the same number, its fringe dimmed by the entanglement. -/
+noncomputable def meanFieldPhase (K d h w : ℝ) : ℝ :=
+  K * (w * (1 / (d - 2 * h) - 1 / d) + (1 - w) * (1 / d - 1 / (d + 2 * h)))
+
+/-- The mean field reads the weights of the other mass's branches: different weights give different phases. The
+source rule has no weight to read. -/
+theorem the_mean_field_reads_the_weights (K d h w₁ w₂ : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d)
+    (hw : w₁ ≠ w₂) : meanFieldPhase K d h w₁ ≠ meanFieldPhase K d h w₂ := by
+  intro hE
+  have hc := the_inverse_distance_bends d (2 * h) (by linarith) h1
+  have e : meanFieldPhase K d h w₁ - meanFieldPhase K d h w₂
+      = K * (w₁ - w₂) * (1 / (d - 2 * h) + 1 / (d + 2 * h) - 2 / d) := by
+    simp only [meanFieldPhase]; ring
+  have hne : K * (w₁ - w₂) * (1 / (d - 2 * h) + 1 / (d + 2 * h) - 2 / d) ≠ 0 := by
+    apply mul_ne_zero (mul_ne_zero (ne_of_gt hK) (sub_ne_zero.mpr hw))
+    linarith
+  rw [hE, sub_self] at e
+  exact hne e.symm
+
+/-- The source is not the mean field: at equal weights the mean field's phase exceeds the source rule's by
+`6 K h³ / ((d² − 4h²)(d² − h²))`, positive at every geometry. -/
+theorem the_source_is_not_the_mean_field (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    sourcePhase K d h < meanFieldPhase K d h (1 / 2) := by
+  have ha : d - 2 * h ≠ 0 := by linarith
+  have hb : d + 2 * h ≠ 0 := by linarith
+  have hc : d - h ≠ 0 := by linarith
+  have he : d + h ≠ 0 := by linarith
+  have hd : d ≠ 0 := by linarith
+  have key : meanFieldPhase K d h (1 / 2) - sourcePhase K d h
+      = K * (6 * h ^ 3 / (((d - 2 * h) * (d + 2 * h)) * ((d - h) * (d + h)))) := by
+    simp only [meanFieldPhase, sourcePhase]
+    field_simp
+    ring
+  have p1 : 0 < d - 2 * h := by linarith
+  have p2 : 0 < d - h := by linarith
+  have : 0 < K * (6 * h ^ 3 / (((d - 2 * h) * (d + 2 * h)) * ((d - h) * (d + h)))) := by
+    have : 0 < (d - 2 * h) * (d + 2 * h) := mul_pos p1 (by linarith)
+    have : 0 < (d - h) * (d + h) := mul_pos p2 (by linarith)
+    positivity
+  linarith
+
+/-- The source rule's phase is not zero: a mass split and unregistered still pulls, from its centre. A rule under
+which an isolated superposed mass sources nothing gives zero here. -/
+theorem the_source_phase_is_positive (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : h < d) :
+    0 < sourcePhase K d h := by
+  have hc : 0 < d - h := by linarith
+  have : 1 / (d + h) < 1 / (d - h) := one_div_lt_one_div_of_lt hc (by linarith)
+  simp only [sourcePhase]
+  exact mul_pos hK (by linarith)
+
+/-- Quantized gravity's phases do not split into one phase for each mass: the branch pairs at distance `d` gather
+`2K/d`, the crossed pairs `K/(d − 2h) + K/(d + 2h)`, and the two differ, so the amplitudes take a twist and the masses
+entangle. -/
+theorem the_quantized_phases_do_not_split (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    K / d + K / d ≠ K / (d - 2 * h) + K / (d + 2 * h) := by
+  have hc := the_inverse_distance_bends d (2 * h) (by linarith) h1
+  intro hE
+  have e1 : K / d + K / d = K * (2 / d) := by ring
+  have e2 : K / (d - 2 * h) + K / (d + 2 * h) = K * (1 / (d - 2 * h) + 1 / (d + 2 * h)) := by ring
+  rw [e1, e2] at hE
+  have := mul_lt_mul_of_pos_left hc hK
+  linarith
+
+/-- Under the source rule each mass takes phases from the other's fixed source, so the amplitude of branch pair
+`(i, j)` is `(a i u i)(b j v j)`, one factor for each mass, and has no twist in any commutative ring: no entanglement. -/
+theorem the_source_rule_entangles_nothing {R : Type*} [CommRing R] (a b u v : Fin 2 → R) :
+    (a 0 * u 0) * (b 0 * v 0) * ((a 1 * u 1) * (b 1 * v 1))
+      - (a 0 * u 0) * (b 1 * v 1) * ((a 1 * u 1) * (b 0 * v 0)) = 0 := by
+  ring
+
+/-- The collapse energy of Penrose and Diósi for a sphere of mass `m` and radius `R` displaced by `Δ ≥ 2R`,
+`G m² (6/(5R) − 1/Δ)`, is positive, so that rival takes the superposition apart at a rate above zero. The source rule
+reads no superposition and takes nothing apart. -/
+theorem the_collapse_energy_is_positive (G m R Δ : ℝ) (hG : 0 < G) (hm : 0 < m) (hR : 0 < R) (h : 2 * R ≤ Δ) :
+    0 < G * m ^ 2 * (6 / (5 * R) - 1 / Δ) := by
+  have h1 : 1 / Δ ≤ 1 / (2 * R) := one_div_le_one_div_of_le (by linarith) h
+  have h2 : 1 / (2 * R) < 6 / (5 * R) := by
+    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have : 0 < 6 / (5 * R) - 1 / Δ := by linarith
+  positivity
+
+/-- The two sources pull each other equally and oppositely: under the source rule each source moves with the pull of
+the other source at its own place, and `G m₁ m₂ / (s₂ − s₁)²` on one is `G m₂ m₁ / (s₁ − s₂)²` on the other. -/
+theorem the_sources_pull_each_other_equally (G m₁ m₂ s₁ s₂ : ℝ) :
+    G * m₁ * m₂ / (s₂ - s₁) ^ 2 - G * m₂ * m₁ / (s₁ - s₂) ^ 2 = 0 := by
+  have e : (s₁ - s₂) ^ 2 = (s₂ - s₁) ^ 2 := by ring
+  rw [e]; ring
+
+/-- A run need not balance. Registered on the branches at `−h` and `d − h`, mass one has taken the impulse
+`τ G m² / (d + h)²` from mass two's source at `d` and mass two `τ G m² / (d − h)²` from mass one's source at `0`
+(`τG` stands for `τ G m²`); the difference is `τ G m² · 4 d h / ((d − h)² (d + h)²)`, above zero. -/
+theorem a_run_need_not_balance (τG d h : ℝ) (hτ : 0 < τG) (h0 : 0 < h) (h1 : h < d) :
+    τG / (d - h) ^ 2 - τG / (d + h) ^ 2 = τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) ∧
+    0 < τG / (d - h) ^ 2 - τG / (d + h) ^ 2 := by
+  have ha : d - h ≠ 0 := by linarith
+  have hb : d + h ≠ 0 := by linarith
+  have e : τG / (d - h) ^ 2 - τG / (d + h) ^ 2 = τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) := by
+    field_simp
+    ring
+  refine ⟨e, ?_⟩
+  rw [e]
+  have hd : 0 < d := by linarith
+  have hdh : 0 < d - h := by linarith
+  have hdp : 0 < d + h := by linarith
+  positivity
+
+/-- The runs balance on their average only at matched weights. With mass one found at `−h` with weight `p` and mass
+two at `d − h` with weight `q`, the momentum the four runs leave, averaged, is `(1 − p − q)` times the difference of a
+run: zero exactly when the two weights sum to one, as at equal weights. -/
+theorem the_runs_balance_on_their_average (τG d h p q : ℝ) :
+    (p * (τG / (d + h) ^ 2) + (1 - p) * (τG / (d - h) ^ 2))
+      - (q * (τG / (d - h) ^ 2) + (1 - q) * (τG / (d + h) ^ 2))
+      = (1 - p - q) * (τG / (d - h) ^ 2 - τG / (d + h) ^ 2) := by
+  ring
+
+/-- A registration moves the energy of the sources. Registering mass two on its branch at `d − h` or `d + h` moves
+its source there with no force doing it, and the energy of the two sources goes from `−G m² / d` to `−G m² / (d ∓ h)`
+(`Gm2` stands for `G m²`); at equal weights it falls on average by `G m² h² / (d (d − h)(d + h))`, above zero. -/
+theorem a_registration_moves_the_energy_of_the_sources (Gm2 d h : ℝ) (hG : 0 < Gm2) (h0 : 0 < h) (h1 : h < d) :
+    -(Gm2 / d) - (-(Gm2 / (d - h)) + -(Gm2 / (d + h))) / 2 = Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) ∧
+    0 < Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) := by
+  have ha : d - h ≠ 0 := by linarith
+  have hb : d + h ≠ 0 := by linarith
+  have hd : d ≠ 0 := by linarith
+  constructor
+  · field_simp
+    ring
+  · have p1 : 0 < d - h := by linarith
+    have p2 : 0 < d + h := by linarith
+    have p3 : 0 < d := by linarith
+    positivity
+
+/-- Mass one's phase when mass two, split at equal weights, is registered at the start on its branch at `d − h` or
+`d + h`: under the source rule its source then sits on that branch, and mass one's two phases are averaged. -/
+noncomputable def registeredPhase (K d h : ℝ) : ℝ :=
+  (K * (1 / (d - 2 * h) - 1 / d) + K * (1 / d - 1 / (d + 2 * h))) / 2
+
+/-- The phase a registered mass two gives is the mean field's phase at equal weights, and the phase quantized gravity
+gives whether mass two is registered or not. -/
+theorem the_registered_phase_is_the_mean_field_phase (K d h : ℝ) :
+    registeredPhase K d h = meanFieldPhase K d h (1 / 2) := by
+  simp only [registeredPhase, meanFieldPhase]; ring
+
+/-- Registering mass two moves mass one. Under the source rule a registration of mass two takes mass one's phase from
+`sourcePhase` up to `registeredPhase`, by `6 K h³ / ((d² − 4h²)(d² − h²))`. Under quantized gravity mass one's state is
+the same before and after a registration of mass two (Part IV: a far registration moves no near count), so there the
+registration moves nothing; splitting moves it. The source rule trades the two switches. -/
+theorem registering_mass_two_moves_mass_one (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    sourcePhase K d h < registeredPhase K d h := by
+  rw [the_registered_phase_is_the_mean_field_phase]
+  exact the_source_is_not_the_mean_field K d h hK h0 h1
+
+/-- Mass one's phase when mass two is registered after the fraction `s` of the run: unregistered before, its source at
+its centre; registered after, its source on the registered branch. At equal weights the phase of the two outcomes'
+mixture is `s · sourcePhase + (1 − s) · registeredPhase`. -/
+noncomputable def switchPhase (K d h s : ℝ) : ℝ := s * sourcePhase K d h + (1 - s) * registeredPhase K d h
+
+/-- The phase tells when mass two was registered: a later registration gives a smaller phase, at the rate of the
+separation. Quantized gravity's phase does not depend on it. -/
+theorem a_later_registration_gives_a_smaller_phase (K d h s₁ s₂ : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d)
+    (hs : s₁ < s₂) : switchPhase K d h s₂ < switchPhase K d h s₁ := by
+  have hr := registering_mass_two_moves_mass_one K d h hK h0 h1
+  have e : switchPhase K d h s₁ - switchPhase K d h s₂
+      = (s₂ - s₁) * (registeredPhase K d h - sourcePhase K d h) := by
+    simp only [switchPhase]; ring
+  have : 0 < (s₂ - s₁) * (registeredPhase K d h - sourcePhase K d h) := mul_pos (by linarith) (by linarith)
+  linarith
+
+/-- The separation in proportion: at equal weights the mean field's phase exceeds the source rule's by the fraction
+`3 h² / (d² − 4 h²)` of the source rule's phase. It vanishes as `3 (h/d)²` when the split is small beside the distance,
+so the test needs a split comparable to the distance. -/
+theorem the_separation_in_proportion (K d h : ℝ) (h0 : 0 < h) (h1 : 2 * h < d) :
+    meanFieldPhase K d h (1 / 2) - sourcePhase K d h = sourcePhase K d h * (3 * h ^ 2 / (d ^ 2 - 4 * h ^ 2)) := by
+  have ha : d - 2 * h ≠ 0 := by linarith
+  have hb : d + 2 * h ≠ 0 := by linarith
+  have hc : d - h ≠ 0 := by linarith
+  have he : d + h ≠ 0 := by linarith
+  have hd : d ≠ 0 := by linarith
+  have hq : d ^ 2 - 4 * h ^ 2 = (d - 2 * h) * (d + 2 * h) := by ring
+  rw [hq]
+  simp only [meanFieldPhase, sourcePhase]
+  field_simp
+  ring
+
+/-- The fingerprint. At every geometry the source rule gives a phase above zero (not conditional gravity's nothing),
+below the mean field's at equal weights (not the mean field, not quantized gravity), and blind to the weights, which
+the mean field reads; quantized gravity's phases do not split, so it alone entangles. -/
+theorem the_source_rule_has_a_fingerprint_no_rival_shares (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    0 < sourcePhase K d h ∧ sourcePhase K d h < meanFieldPhase K d h (1 / 2) ∧
+    (∀ w₁ w₂ : ℝ, w₁ ≠ w₂ → meanFieldPhase K d h w₁ ≠ meanFieldPhase K d h w₂) ∧
+    K / d + K / d ≠ K / (d - 2 * h) + K / (d + 2 * h) :=
+  ⟨the_source_phase_is_positive K d h hK h0 (by linarith), the_source_is_not_the_mean_field K d h hK h0 h1,
+   fun w₁ w₂ hw => the_mean_field_reads_the_weights K d h w₁ w₂ hK h0 h1 hw,
+   the_quantized_phases_do_not_split K d h hK h0 h1⟩
+
+/-! ## Part XI · QM · the capstone -/
 open RealInnerProductSpace in
 /-- Quantum mechanics subsumed: no registration reads the phase; the state of a pair is not two waves; duality is
 one circle; no record shows a collapse order; a later registration moves no total, for real and for complex markers
 and directions; the law yields no single outcome; one quantum registers once while a classical wave fires both
 detectors; the joint table exceeds every local table, and no state of any system, at any four registrations, exceeds
-`2√2`; and a gravity sourced by the average puts the mass where no registration finds it. -/
+`2√2`; registered outcomes keep every table of the friend of Wigner local, for answers and for means alike; a gravity
+sourced by the average puts the mass where no registration finds it; the source rule has a fingerprint no rival
+shares; and under it registering a mass moves the phase another takes from it, by what splitting moves under the
+mean field and under quantized gravity. -/
 theorem quantum_mechanics_subsumed :
     (∀ θ ur0 ui0 ur1 ui1 zr0 zi0 zr1 zi1 : ℝ,
       freq (regRe ur0 ui0 ur1 ui1 (zr0 * cos θ - zi0 * sin θ) (zr0 * sin θ + zi0 * cos θ)
@@ -946,7 +1467,19 @@ theorem quantum_mechanics_subsumed :
       (∀ x y, ⟪A x, y⟫ = ⟪x, A y⟫) → (∀ x y, ⟪A' x, y⟫ = ⟪x, A' y⟫) →
       (∀ x y, ⟪B x, y⟫ = ⟪x, B y⟫) → (∀ x y, ⟪B' x, y⟫ = ⟪x, B' y⟫) →
       (∀ x, A (A x) = x) → (∀ x, A' (A' x) = x) → (∀ x, B (B x) = x) → (∀ x, B' (B' x) = x) →
-      ⟪ψ, A (B ψ)⟫ + ⟪ψ, A (B' ψ)⟫ + ⟪ψ, A' (B ψ)⟫ - ⟪ψ, A' (B' ψ)⟫ ≤ 2 * Real.sqrt 2) :=
+      ⟪ψ, A (B ψ)⟫ + ⟪ψ, A (B' ψ)⟫ + ⟪ψ, A' (B ψ)⟫ - ⟪ψ, A' (B' ψ)⟫ ≤ 2 * Real.sqrt 2) ∧
+    (∀ (n : ℕ) (p a a' b b' : Fin n → ℝ), (∀ k, 0 ≤ p k) → ∑ k, p k = 1 → (∀ k, a k = 1 ∨ a k = -1) →
+      (∀ k, a' k = 1 ∨ a' k = -1) → (∀ k, b k = 1 ∨ b k = -1) → (∀ k, b' k = 1 ∨ b' k = -1) →
+      |∑ k, p k * (a k * b k + a k * b' k + a' k * b k - a' k * b' k)| ≤ 2) ∧
+    (∀ K d h : ℝ, 0 < K → 0 < h → 2 * h < d →
+      0 < sourcePhase K d h ∧ sourcePhase K d h < meanFieldPhase K d h (1 / 2) ∧
+      (∀ w₁ w₂ : ℝ, w₁ ≠ w₂ → meanFieldPhase K d h w₁ ≠ meanFieldPhase K d h w₂) ∧
+      K / d + K / d ≠ K / (d - 2 * h) + K / (d + 2 * h)) ∧
+    (∀ K d h : ℝ, 0 < K → 0 < h → 2 * h < d →
+      sourcePhase K d h < registeredPhase K d h ∧ registeredPhase K d h = meanFieldPhase K d h (1 / 2)) ∧
+    (∀ (n : ℕ) (p α α' β β' : Fin n → ℝ), (∀ k, 0 ≤ p k) → ∑ k, p k = 1 → (∀ k, |α k| ≤ 1) →
+      (∀ k, |α' k| ≤ 1) → (∀ k, |β k| ≤ 1) → (∀ k, |β' k| ≤ 1) →
+      |∑ k, p k * (α k * β k + α k * β' k + α' k * β k - α' k * β' k)| ≤ 2) :=
   ⟨no_registration_reads_the_phase,
    the_pair_state_is_not_two_waves,
    the_state_never_fits_in_space,
@@ -962,7 +1495,13 @@ theorem quantum_mechanics_subsumed :
    the_average_source_is_where_no_registration_finds_the_mass,
    a_later_registration_sorts_complex_markers_and_moves_nothing,
    fun _ _ _ ψ hψ A A' B B' hA hA' hB hB' hA2 hA'2 hB2 hB'2 =>
-     every_state_keeps_four_registrations_within_two_root_two ψ hψ A A' B B' hA hA' hB hB' hA2 hA'2 hB2 hB'2⟩
+     every_state_keeps_four_registrations_within_two_root_two ψ hψ A A' B B' hA hA' hB hB' hA2 hA'2 hB2 hB'2,
+   fun _ p a a' b b' hp hs ha ha' hb hb' => a_mixture_of_local_tables_stays_within_two p a a' b b' hp hs ha ha' hb hb',
+   fun K d h hK h0 h1 => the_source_rule_has_a_fingerprint_no_rival_shares K d h hK h0 h1,
+   fun K d h hK h0 h1 => ⟨registering_mass_two_moves_mass_one K d h hK h0 h1,
+     the_registered_phase_is_the_mean_field_phase K d h⟩,
+   fun _ p α α' β β' hp hs hα hα' hβ hβ' =>
+     a_mixture_of_runs_of_means_stays_within_two p α α' β β' hp hs hα hα' hβ hβ'⟩
 
 end QM
 
@@ -992,4 +1531,22 @@ end QM
 #print axioms QM.every_state_keeps_four_registrations_within_two_root_two
 #print axioms QM.the_frequency_is_the_squared_cosine_of_the_angle
 #print axioms QM.the_average_source_is_where_no_registration_finds_the_mass
+#print axioms QM.a_reversible_record_is_no_registration
+#print axioms QM.a_registered_record_hides_every_cross_term
+#print axioms QM.a_mixture_of_local_tables_stays_within_two
+#print axioms QM.the_collapse_energy_is_positive
+#print axioms QM.the_source_rule_has_a_fingerprint_no_rival_shares
+#print axioms QM.a_reversible_record_registers_at_no_temperature
+#print axioms QM.the_heat_form_is_the_entropy_form
+#print axioms QM.a_registered_record_hides_every_cross_term_of_its_laboratory
+#print axioms QM.a_mass_whose_fringe_survives_was_never_registered
+#print axioms QM.the_common_force_is_read_in_no_basis
+#print axioms QM.a_definite_unregistered_spin_leaves_its_source_behind
+#print axioms QM.the_trace_of_a_force_is_read_in_no_basis
+#print axioms QM.a_run_need_not_balance
+#print axioms QM.a_registration_moves_the_energy_of_the_sources
+#print axioms QM.a_mixture_of_runs_of_means_stays_within_two
+#print axioms QM.registering_mass_two_moves_mass_one
+#print axioms QM.a_later_registration_gives_a_smaller_phase
+#print axioms QM.the_separation_in_proportion
 #print axioms QM.quantum_mechanics_subsumed

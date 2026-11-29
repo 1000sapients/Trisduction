@@ -28,6 +28,17 @@
 !   H. The joint table and gravity: every local table; the entangled pair at random settings; a superposed mass
 !      registered, against the place a gravity sourced by the average would put it; random complex states of two
 !      systems at random complex registrations, and unit vectors in six dimensions, against 2 sqrt 2.
+!   I. The registration and the friend of Wigner: a laboratory whose record a reservoir holds in perpendicular copies,
+!      read by random registrations on the laboratory alone, against the mixture of its outcomes and against copies
+!      that overlap; the four-setting sum of a pair whose outcomes are registered, scanned over settings, against the
+!      same pair unregistered.
+!   J. Gravity reads the record: two masses of 1e-14 kg split by 250 micrometres, 450 micrometres apart, for 2.5 s,
+!      the scale of the proposal of Bose and coauthors; mass one's interferometer phase from mass two under the source
+!      rule, the mean field, quantized gravity built from the four branch phases, a rule under which an isolated mass
+!      sources nothing, and the collapse of Penrose and Diosi for spheres of radius 1 micrometre and of a diamond
+!      sphere of this mass (J1, J2); the momentum each run leaves and the self-pull of a branch (J3); the common force,
+!      over random forces and bases (J4); the registration switch, with the energy of the sources a registration
+!      moves (J5); and the separation of the source rule from the mean field at three splits (J6).
 ! NON-NEGOTIABLE. No formula of a theorem is entered as its own check: amplitudes are added as complex numbers and
 !   squared, maxima are found by scanning, tables are drawn by sampling. A check that cannot fail is not counted.
 ! RISKS. Floating point and sampling: tolerances are printed with every check. The generator is not cryptographic and
@@ -46,6 +57,8 @@ program quantum_mechanics_twin
   call part_f()
   call part_g()
   call part_h()
+  call part_i()
+  call part_j()
   write (*, '(a, i0, a, i0)') 'checks passed: ', npass, '   failures: ', nfail
 contains
 
@@ -833,6 +846,273 @@ contains
       bigv <= 2.0_dp * sqrt(2.0_dp) + 1.0e-12_dp, &
       'H3 no state, at any registrations, passes 2 sqrt 2, and entangled states pass the local bound')
   end subroutine part_h3
+  subroutine part_i()
+    ! I1. A laboratory of two systems of two outcomes, the friend's record written: amplitude c0 on |00> and c1 on |11>,
+    ! each carried by a reservoir copy r0 or r1 in four complex dimensions. 2000 random cases: random c, random reservoir
+    ! copies made perpendicular by Gram-Schmidt, a random Hermitian registration W on the laboratory alone. The mean of
+    ! W against the mixture |c0|^2 W(00,00) + |c1|^2 W(11,11). The rival: copies that overlap, r1 replaced by
+    ! 0.6 r0 + 0.8 r1, as a record that can still be turned back.
+    ! I2. The four-setting sum S = E(a,b) + E(a,b') + E(a',b) - E(a',b'), each registration cos(t) Z + sin(t) X, scanned
+    ! over 32 angles a side, for the pair registered (the mixture of |00> and |11>) and the pair unregistered (the state
+    ! (|00> + |11>)/sqrt 2), each correlation the trace of the state against the joint registration, built as matrices.
+    ! RISK: an independent stream of the generator, saved and restored.
+    integer :: k, l, lp, e, i1, i2, i3, i4
+    integer(8) :: keep
+    real(dp) :: worst, rival, sreg, sbell, t(0:31), ev(4), evb(4)
+    complex(dp) :: c(0:1), r0(4), r1(4), q(4), w(0:3, 0:3), a(0:3, 0:3), psi(0:3, 4), psr(0:3, 4), mn, mr, mix
+    real(dp) :: zx(2, 2, 0:31), rho(4, 4), bell(4, 4)
+    keep = seed; seed = 20261201_8; worst = 0.0_dp; rival = 0.0_dp
+    do k = 1, 2000
+      c = [crnd(), crnd()]; c = c / sqrt(sum(abs(c) ** 2))
+      r0 = [crnd(), crnd(), crnd(), crnd()]; r0 = r0 / sqrt(sum(abs(r0) ** 2))
+      q = [crnd(), crnd(), crnd(), crnd()]; r1 = q - dot_product(r0, q) * r0; r1 = r1 / sqrt(sum(abs(r1) ** 2))
+      do l = 0, 3
+        do lp = 0, 3
+          a(l, lp) = crnd()
+        end do
+      end do
+      w = a + transpose(conjg(a))
+      psi = (0.0_dp, 0.0_dp); psr = (0.0_dp, 0.0_dp)
+      psi(0, :) = c(0) * r0; psi(3, :) = c(1) * r1
+      psr(0, :) = c(0) * r0; psr(3, :) = c(1) * (0.6_dp * r0 + 0.8_dp * r1)
+      mn = (0.0_dp, 0.0_dp); mr = (0.0_dp, 0.0_dp)
+      do e = 1, 4
+        do l = 0, 3
+          do lp = 0, 3
+            mn = mn + conjg(psi(l, e)) * w(l, lp) * psi(lp, e)
+            mr = mr + conjg(psr(l, e)) * w(l, lp) * psr(lp, e)
+          end do
+        end do
+      end do
+      mix = abs(c(0)) ** 2 * w(0, 0) + abs(c(1)) ** 2 * w(3, 3)
+      worst = max(worst, abs(mn - mix)); rival = max(rival, abs(mr - mix))
+    end do
+    seed = keep
+    write (*, '(a, es9.2, a, f8.5)') '  2000 registered laboratories: largest |mean - mixture| ', worst, &
+      '; rival, copies that overlap, off by ', rival
+    call check(worst < 1.0e-13_dp .and. rival > 0.1_dp, &
+      'I1 a registered record hides every cross term from registrations on the laboratory alone')
+    do k = 0, 31
+      t(k) = pi * real(k, dp) / 16.0_dp
+      zx(:, :, k) = reshape([cos(t(k)), sin(t(k)), sin(t(k)), -cos(t(k))], [2, 2])
+    end do
+    rho = 0.0_dp; rho(1, 1) = 0.5_dp; rho(4, 4) = 0.5_dp
+    bell = 0.0_dp; bell(1, 1) = 0.5_dp; bell(1, 4) = 0.5_dp; bell(4, 1) = 0.5_dp; bell(4, 4) = 0.5_dp
+    sreg = -1.0e30_dp; sbell = -1.0e30_dp
+    do i1 = 0, 31
+      do i2 = 0, 31
+        do i3 = 0, 31
+          do i4 = 0, 31
+            ev(1) = corr4(rho, zx(:, :, i1), zx(:, :, i3)); ev(2) = corr4(rho, zx(:, :, i1), zx(:, :, i4))
+            ev(3) = corr4(rho, zx(:, :, i2), zx(:, :, i3)); ev(4) = corr4(rho, zx(:, :, i2), zx(:, :, i4))
+            evb(1) = corr4(bell, zx(:, :, i1), zx(:, :, i3)); evb(2) = corr4(bell, zx(:, :, i1), zx(:, :, i4))
+            evb(3) = corr4(bell, zx(:, :, i2), zx(:, :, i3)); evb(4) = corr4(bell, zx(:, :, i2), zx(:, :, i4))
+            sreg = max(sreg, ev(1) + ev(2) + ev(3) - ev(4)); sbell = max(sbell, evb(1) + evb(2) + evb(3) - evb(4))
+          end do
+        end do
+      end do
+    end do
+    write (*, '(a, f12.9, a, f12.9)') '  pair registered: largest S ', sreg, '; pair unregistered: largest S ', sbell
+    call check(sreg <= 2.0_dp + 1.0e-12_dp .and. abs(sbell - 2.0_dp * sqrt(2.0_dp)) < 1.0e-12_dp, &
+      'I2 registered outcomes keep the four-setting sum within two; the unregistered pair reaches 2 sqrt 2')
+  end subroutine part_i
+
+  real(dp) function corr4(rho, a, b)
+    ! The trace of a two-system state rho (indices 2 i + j + 1) against the joint registration a (x) b.
+    real(dp), intent(in) :: rho(4, 4), a(2, 2), b(2, 2)
+    integer :: i, j, k, l
+    corr4 = 0.0_dp
+    do i = 0, 1
+      do j = 0, 1
+        do k = 0, 1
+          do l = 0, 1
+            corr4 = corr4 + rho(2 * k + l + 1, 2 * i + j + 1) * a(i + 1, k + 1) * b(j + 1, l + 1)
+          end do
+        end do
+      end do
+    end do
+  end function corr4
+
+  subroutine part_j()
+    ! Two masses of m = 1e-14 kg. Mass one's branches at -h and +h, mass two's centre at d, its branches at d - h and
+    ! d + h; d = 450 micrometres, split 2h = 250 micrometres, tau = 2.5 s, K = G m^2 tau / hbar. Each phase is the
+    ! Newtonian phase K / r of two point masses (outside two uniform spheres the field is that of points).
+    ! J1. Mass one's interferometer phase from mass two, mass two split at equal weights:
+    !   source rule: mass two's source at its centre d, the forces that split it read by nothing;
+    !   mean field: mass two's source spread over d - h and d + h with weights w and 1 - w;
+    !   quantized gravity: the four branch-pair phases K / |x2 - x1| applied to the product state, mass one's reduced
+    !     coherence read for its phase and its visibility, and the concurrence of the pair;
+    !   conditional gravity: an isolated superposed mass sources nothing, phase zero;
+    !   and, with mass two held unsplit at d, its place registered, the phase every model gives a registered mass:
+    !   the change each model predicts when mass two is split, each computed as its split phase less that phase.
+    ! J2. Penrose and Diosi: E = G m^2 (6/(5R) - 1/(2h)) for spheres of radius R = 1 micrometre, rate E / hbar, and
+    !   the visibility exp(-rate tau) left to mass one; beside it the radius of a diamond sphere of this mass,
+    !   density 3500 kg/m^3, and its rate.
+    ! J3. Momentum under the source rule: each of the four runs, the masses registered on their branches, the impulse
+    !   each mass took from the other's source over tau, from positions; the largest imbalance of a run, the average
+    !   at equal weights, and at the weights 0.3 and 0.6 of the near branches; the accepted law balances every run.
+    !   Beside them the pull G m^2 / h^2 a branch takes from its own body's source at the centre, from positions,
+    !   and a run's imbalance as an average force over tau.
+    ! J4. The common force: 1000 random Hermitian forces on two unregistered directions and random pairs of
+    !   perpendicular complex directions, the second built by Gram-Schmidt from a random vector; the average of the
+    !   force along the pair against half its trace; the force f, -f of a Stern and Gerlach magnet; the rival, the
+    !   force read along the state, which reads its weights. RISK: an independent stream, saved and restored.
+    ! J5. The registration switch: mass two split at equal weights and registered on its branch after the fraction s
+    !   of the run, s = 0, 1/2, 1 (s = 1: never). Each model's phases built from positions over the two stretches of
+    !   the run, mass one's coherence summed over the two registered outcomes as complex numbers; quantized gravity
+    !   from the four-branch state with mass two's cross terms removed at the registration. Beside it the energy of
+    !   the two sources, -G m^2 / r from their places, before a registration of mass two and after it at each branch,
+    !   and k T ln 2 at 300 K, the least heat of the registration that moves it.
+    ! J6. The separation in proportion: (mean field - source rule) / source rule at splits 250, 90 and 9 micrometres,
+    !   each phase from positions, and the ratio times (d/h)^2 at the smallest split.
+    ! Every distance is computed from positions; no formula of the kernel is entered.
+    real(dp), parameter :: g = 6.67430e-11_dp, hbar = 1.054571817e-34_dp, m = 1.0e-14_dp, tau = 2.5_dp
+    real(dp), parameter :: d = 450.0e-6_dp, h = 125.0e-6_dp, rs = 1.0e-6_dp, pi = acos(-1.0_dp)
+    real(dp) :: kk, x1(2), x2(2), src, mf, mfa, mfb, slope, unsplit, qgph, qgvis, conc, ephi(2, 2), rate, vispd, w
+    real(dp) :: cgsplit, rdia, ratedia, imp(2, 2), worstimp, avgeq, avgun, pw(2), qw(2), fdev, fsg, frival, f0
+    real(dp) :: tr, fself, sw(3), srph(3), srvis(3), qgsw(3), mfsw(3), cgsw(3), ph1, ph2, hs(3), rat(3), s0
+    complex(dp) :: csr, cqg, cmf, ccg
+    real(dp) :: eb, el, er, eav
+    integer :: l
+    complex(dp) :: psi(2, 2), coh, fm(2, 2), u(2), v(2), qv(2), s(2)
+    integer :: i, j, k
+    integer(8) :: keep
+    kk = g * m ** 2 * tau / hbar
+    x1 = [-h, h]; x2 = [d - h, d + h]
+    src = kk / abs(d - x1(2)) - kk / abs(d - x1(1))
+    w = 0.5_dp
+    mf = w * (kk / abs(x2(1) - x1(2)) - kk / abs(x2(1) - x1(1))) &
+      + (1.0_dp - w) * (kk / abs(x2(2) - x1(2)) - kk / abs(x2(2) - x1(1)))
+    mfa = kk / abs(x2(1) - x1(2)) - kk / abs(x2(1) - x1(1))
+    mfb = kk / abs(x2(2) - x1(2)) - kk / abs(x2(2) - x1(1))
+    slope = mfa - mfb
+    do i = 1, 2
+      do j = 1, 2
+        ephi(i, j) = kk / abs(x2(j) - x1(i))
+        psi(i, j) = 0.5_dp * exp(cmplx(0.0_dp, ephi(i, j), dp))
+      end do
+    end do
+    coh = 2.0_dp * (psi(2, 1) * conjg(psi(1, 1)) + psi(2, 2) * conjg(psi(1, 2)))
+    qgph = atan2(aimag(coh), real(coh, dp)); qgvis = abs(coh)
+    conc = 2.0_dp * abs(psi(1, 1) * psi(2, 2) - psi(1, 2) * psi(2, 1))
+    unsplit = kk / abs(d - x1(2)) - kk / abs(d - x1(1))
+    cgsplit = 0.0_dp
+    write (*, '(a, f10.6, a, f10.6, a, f10.6, a, f10.6)') '  phase from mass two: source rule ', src, '; mean field ', &
+      mf, '; quantized ', qgph, '; conditional gravity ', 0.0_dp
+    write (*, '(a, f10.6, a, f10.6, a, f8.5)') '  quantized: visibility of mass one ', qgvis, '; concurrence ', conc, &
+      '; mean field per unit weight ', slope
+    write (*, '(a, f10.6, a, f10.6, a, f10.6)') '  phase change when mass two splits: source rule ', src - unsplit, &
+      '; mean field ', mf - unsplit, '; conditional gravity ', cgsplit - unsplit
+    call check(src > 0.0_dp .and. src < mf .and. abs(mf - qgph) < 1.0e-12_dp .and. conc > 0.1_dp .and. &
+      abs(src - unsplit) < 1.0e-15_dp .and. abs(slope) > 0.1_dp .and. qgvis < 1.0_dp .and. &
+      abs(cgsplit - unsplit + src) < 1.0e-15_dp, &
+      'J1 the source rule gives a phase no rival gives: above zero, below the mean field, blind to the weights')
+    rate = g * m ** 2 * (6.0_dp / (5.0_dp * rs) - 1.0_dp / (2.0_dp * h)) / hbar
+    vispd = exp(-rate * tau)
+    write (*, '(a, f10.4, a, es10.3)') '  Penrose and Diosi: rate per second ', rate, '; visibility left after tau ', &
+      vispd
+    rdia = (3.0_dp * m / (4.0_dp * pi * 3500.0_dp)) ** (1.0_dp / 3.0_dp)
+    ratedia = g * m ** 2 * (6.0_dp / (5.0_dp * rdia) - 1.0_dp / (2.0_dp * h)) / hbar
+    write (*, '(a, f8.4, a, f10.4, a, es10.3)') '  diamond sphere of this mass: radius (micrometres) ', rdia * 1.0e6_dp, &
+      '; rate per second ', ratedia, '; visibility left ', exp(-ratedia * tau)
+    call check(rate > 0.0_dp .and. vispd < 1.0e-50_dp .and. exp(-ratedia * tau) < 1.0e-50_dp, &
+      'J2 the collapse of Penrose and Diosi takes the fringe that the source rule leaves whole')
+    ! J3: mass one at x1(i), mass two at x2(j); mass one's source at 0, mass two's at d; impulse on one toward two,
+    ! tau G m^2 / (d - x1)^2, less the impulse on two toward one, tau G m^2 / x2^2.
+    worstimp = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        imp(i, j) = tau * g * m ** 2 / (d - x1(i)) ** 2 - tau * g * m ** 2 / (x2(j) - 0.0_dp) ** 2
+        worstimp = max(worstimp, abs(imp(i, j)))
+      end do
+    end do
+    pw = [0.5_dp, 0.5_dp]; qw = [0.5_dp, 0.5_dp]
+    avgeq = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        avgeq = avgeq + pw(i) * qw(j) * imp(i, j)
+      end do
+    end do
+    pw = [0.3_dp, 0.7_dp]; qw = [0.6_dp, 0.4_dp]
+    avgun = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        avgun = avgun + pw(i) * qw(j) * imp(i, j)
+      end do
+    end do
+    write (*, '(a, es10.3, a, es10.3, a, es10.3, a, es10.3)') '  momentum (kg m/s): largest imbalance of a run ', &
+      worstimp, '; average at equal weights ', avgeq, '; at weights 0.3 and 0.6 ', avgun, '; hbar/(2h) ', hbar / (2.0_dp * h)
+    fself = g * m ** 2 / abs(x1(2) - 0.0_dp) ** 2
+    write (*, '(a, es10.3, a, es10.3)') '  self-pull of a branch from its own source (N) ', fself, &
+      '; a run''s imbalance as an average force (N) ', worstimp / tau
+    call check(worstimp > 1.0e-32_dp .and. abs(avgeq) < 1.0e-45_dp .and. abs(avgun) > 1.0e-33_dp .and. &
+      abs(imp(1, 2)) < 1.0e-45_dp .and. abs(imp(2, 1)) < 1.0e-45_dp, &
+      'J3 the sources balance; a run need not, and the runs balance on their average at equal weights only')
+    ! J4
+    keep = seed; seed = 20261202_8; fdev = 0.0_dp; fsg = 0.0_dp; frival = 0.0_dp
+    do k = 1, 1000
+      fm(1, 1) = cmplx(2.0_dp * rnd() - 1.0_dp, 0.0_dp, dp); fm(2, 2) = cmplx(2.0_dp * rnd() - 1.0_dp, 0.0_dp, dp)
+      fm(1, 2) = crnd(); fm(2, 1) = conjg(fm(1, 2))
+      u = [crnd(), crnd()]; u = u / sqrt(sum(abs(u) ** 2))
+      qv = [crnd(), crnd()]; v = qv - dot_product(u, qv) * u; v = v / sqrt(sum(abs(v) ** 2))
+      tr = real(fm(1, 1) + fm(2, 2), dp)
+      fdev = max(fdev, abs(0.5_dp * real(dot_product(u, matmul(fm, u)) + dot_product(v, matmul(fm, v)), dp) - 0.5_dp * tr))
+      f0 = 2.0_dp * rnd() - 1.0_dp
+      fsg = max(fsg, abs(0.5_dp * (f0 * (abs(u(1)) ** 2 - abs(u(2)) ** 2) + f0 * (abs(v(1)) ** 2 - abs(v(2)) ** 2))))
+      s = [crnd(), crnd()]; s = s / sqrt(sum(abs(s) ** 2))
+      frival = max(frival, abs(real(dot_product(s, matmul(fm, s)), dp) - 0.5_dp * tr))
+    end do
+    seed = keep
+    write (*, '(a, es10.3, a, es10.3, a, f8.5)') '  common force over 1000 forces and bases: largest |average - half trace| ', &
+      fdev, '; Stern and Gerlach force, largest average ', fsg, '; the force along the state (the rival) off by ', frival
+    call check(fdev < 1.0e-14_dp .and. fsg < 1.0e-14_dp .and. frival > 0.1_dp, &
+      'J4 the common force is read in no basis and reads no weight; a force that tells the branches apart moves no source')
+    ! J5
+    sw = [0.0_dp, 0.5_dp, 1.0_dp]
+    do l = 1, 3
+      s0 = sw(l)
+      csr = (0.0_dp, 0.0_dp); cqg = (0.0_dp, 0.0_dp); cmf = (0.0_dp, 0.0_dp); ccg = (0.0_dp, 0.0_dp)
+      do j = 1, 2
+        ! after the registration mass two's source, mean field and conditional source all sit on branch j
+        ph2 = kk / abs(x2(j) - x1(2)) - kk / abs(x2(j) - x1(1))
+        ph1 = kk / abs(d - x1(2)) - kk / abs(d - x1(1))
+        csr = csr + 0.5_dp * exp(cmplx(0.0_dp, s0 * ph1 + (1.0_dp - s0) * ph2, dp))
+        cmf = cmf + 0.5_dp * exp(cmplx(0.0_dp, s0 * mf + (1.0_dp - s0) * ph2, dp))
+        ccg = ccg + 0.5_dp * exp(cmplx(0.0_dp, (1.0_dp - s0) * ph2, dp))
+        ! quantized: the four branch phases act the whole run; the registration removes the cross terms in j, so
+        ! mass one's coherence is the sum over j of psi(2, j) conj(psi(1, j)) of the state of J1
+        cqg = cqg + 2.0_dp * psi(2, j) * conjg(psi(1, j))
+      end do
+      srph(l) = atan2(aimag(csr), real(csr, dp)); srvis(l) = abs(csr)
+      qgsw(l) = atan2(aimag(cqg), real(cqg, dp)); mfsw(l) = atan2(aimag(cmf), real(cmf, dp))
+      cgsw(l) = atan2(aimag(ccg), real(ccg, dp))
+    end do
+    write (*, '(a, 3f10.6)') '  registered after s = 0, 1/2, 1: source rule phase ', srph
+    write (*, '(a, 3f10.6)') '    source rule visibility ', srvis
+    write (*, '(a, 3f10.6, a, 3f10.6, a, 3f10.6)') '    quantized ', qgsw, '; mean field ', mfsw, '; conditional ', cgsw
+    eb = -g * m ** 2 / abs(d - 0.0_dp); el = -g * m ** 2 / abs(x2(1) - 0.0_dp) - eb; er = -g * m ** 2 / abs(x2(2) - 0.0_dp) - eb
+    eav = 0.5_dp * (el + er)
+    write (*, '(a, es10.3, a, es10.3, a, es10.3, a, es10.3)') '    energy of the sources moved by a registration (J): at d - h ', &
+      el, '; at d + h ', er, '; average ', eav, '; k T ln 2 at 300 K ', 1.380649e-23_dp * 300.0_dp * log(2.0_dp)
+    call check(srph(1) > srph(2) .and. srph(2) > srph(3) .and. abs(srph(1) - mf) < 1.0e-12_dp .and. &
+      abs(srph(3) - src) < 1.0e-12_dp .and. abs(qgsw(1) - qgsw(3)) < 1.0e-15_dp .and. abs(qgsw(2) - qgph) < 1.0e-12_dp &
+      .and. abs(mfsw(1) - mfsw(3)) < 1.0e-12_dp .and. abs(srvis(1) - qgvis) < 1.0e-12_dp .and. srvis(3) > 1.0_dp - 1.0e-15_dp &
+      .and. el < 0.0_dp .and. er > 0.0_dp .and. eav < 0.0_dp, &
+      'J5 registering mass two moves mass one under the source rule; quantized gravity and the mean field keep the phase')
+    ! J6
+    hs = [125.0e-6_dp, 45.0e-6_dp, 4.5e-6_dp]
+    do l = 1, 3
+      ph1 = kk / abs(d - hs(l)) - kk / abs(d + hs(l))
+      ph2 = 0.5_dp * (kk / abs(d - 2.0_dp * hs(l)) - kk / d) + 0.5_dp * (kk / d - kk / abs(d + 2.0_dp * hs(l)))
+      rat(l) = (ph2 - ph1) / ph1
+    end do
+    write (*, '(a, 3f10.5, a, f8.5)') '  separation over the source phase at splits 250, 90, 9 micrometres ', rat, &
+      '; times (d/h)^2 at 9 micrometres ', rat(3) * (d / hs(3)) ** 2
+    call check(rat(1) > rat(2) .and. rat(2) > rat(3) .and. rat(1) > 0.3_dp .and. rat(3) < 1.0e-3_dp .and. &
+      abs(rat(3) * (d / hs(3)) ** 2 - 3.0_dp) < 0.01_dp, &
+      'J6 the separation vanishes as 3 (h/d)^2: the test needs a split comparable to the distance')
+  end subroutine part_j
+
   complex(dp) function corr2(psi, a, b)
     ! The expectation <psi| a (x) b |psi> of a joint registration, a on the near system, b on the far, the amplitude
     ! of near outcome i and far outcome j stored at 2 i + j.
