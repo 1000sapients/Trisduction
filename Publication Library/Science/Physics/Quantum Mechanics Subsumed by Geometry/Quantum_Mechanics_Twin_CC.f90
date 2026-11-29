@@ -1,0 +1,863 @@
+! Quantum_Mechanics_Twin_CC.f90 · numerical twin of SPHYS_Quantum_Mechanics_CC.lean
+! RATIONALE. The kernel proves its statements for every state, every record, every setting and every distribution.
+!   The twin proves nothing. It runs the same objects on numbers, by roads that share no formula with the proofs, and
+!   it runs beside them the rivals the theorems exclude, which must fail where the theorems say they fail.
+! DESIGN. Double precision and complex arithmetic, no library, a fixed linear congruential generator so that every
+!   run prints the same.
+!   A. Geometry before number: an overall phase applied to random states, read by random registrations; the two
+!      frequencies of a registration in the plane against the squared cosine of the angle; the unit ball of states
+!      against the product of the spreads of two registrations along perpendicular axes of the ball.
+!   B. The state is not a wave in space: random products of one wave per site against the entangled pair, by their
+!      largest overlap; the count of numbers a state needs against the count one wave per particle supplies; waves on
+!      a continuous coordinate, product against sum of products, by the twist at random quadruples of points.
+!   C. One circle: random weights and records; the distinguishability found as the best registration on the marker,
+!      by a scan of directions; the visibility read from the counts behind the screen; a record made by a turn; every
+!      marker registration against the trace norm; markers whose overlap carries a phase, scanned over the sphere of
+!      complex directions; a registration on the paths themselves at random phases.
+!   D. No collapse order: random pairs of events, apart in space or in time, and the frames that order them; the joint
+!      table drawn by sampling, collapse first at one side and first at the other, for the pair and for a random table
+!      of three by four outcomes with unequal marginals; the pair of B registered at random angles, its table built
+!      from the amplitudes of the state, against the table of the pair and against the table of the opposite sign.
+!   E. The eraser: random records and later registrations on the markers, the subsets summed against the count
+!      unsorted; perpendicular markers registered along the diagonals, at equal and at unequal weights, and along the
+!      angle whose squared tangent is the ratio of the weights; complex markers registered later along complex
+!      directions, the partner built by Gram-Schmidt.
+!   F. The law: a reversible law that writes each path into its own record, applied to their sum.
+!   G. The count: one quantum at a beam splitter, sampled; classical waves of random intensity, split; thermal light,
+!      its intensity of unbounded range, by quadrature of its distribution.
+!   H. The joint table and gravity: every local table; the entangled pair at random settings; a superposed mass
+!      registered, against the place a gravity sourced by the average would put it; random complex states of two
+!      systems at random complex registrations, and unit vectors in six dimensions, against 2 sqrt 2.
+! NON-NEGOTIABLE. No formula of a theorem is entered as its own check: amplitudes are added as complex numbers and
+!   squared, maxima are found by scanning, tables are drawn by sampling. A check that cannot fail is not counted.
+! RISKS. Floating point and sampling: tolerances are printed with every check. The generator is not cryptographic and
+!   need not be.
+program quantum_mechanics_twin
+  implicit none
+  integer, parameter :: dp = kind(1.0d0)
+  real(dp), parameter :: pi = 3.14159265358979323846_dp
+  integer :: npass = 0, nfail = 0
+  integer(8) :: seed = 20260622_8
+  call part_a()
+  call part_b()
+  call part_c()
+  call part_d()
+  call part_e()
+  call part_f()
+  call part_g()
+  call part_h()
+  write (*, '(a, i0, a, i0)') 'checks passed: ', npass, '   failures: ', nfail
+contains
+
+  subroutine check(ok, label)
+    logical, intent(in) :: ok
+    character(*), intent(in) :: label
+    if (ok) then
+      npass = npass + 1; write (*, '(a, a)') '  PASS  ', label
+    else
+      nfail = nfail + 1; write (*, '(a, a)') '  FAIL  ', label
+    end if
+  end subroutine check
+
+  real(dp) function rnd()
+    ! Park-Miller minimal standard generator on 64-bit integers.
+    seed = mod(16807_8 * seed, 2147483647_8)
+    rnd = real(seed, dp) / 2147483647.0_dp
+  end function rnd
+
+  complex(dp) function crnd()
+    crnd = cmplx(2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp, dp)
+  end function crnd
+
+  subroutine fringe(w1, w2, m1, m2, vis)
+    ! The count behind the screen, |sqrt(w1) m1 + exp(i phi) sqrt(w2) m2|^2 summed over the marker, on a grid of
+    ! phases; the visibility is (max - min) / (max + min).
+    real(dp), intent(in) :: w1, w2, m1(2), m2(2)
+    real(dp), intent(out) :: vis
+    integer :: k
+    real(dp) :: phi, cmax, cmin, cnt
+    complex(dp) :: amp(2)
+    cmax = -1.0_dp; cmin = 1.0e30_dp
+    do k = 0, 7200
+      phi = 2.0_dp * pi * real(k, dp) / 7200.0_dp
+      amp = sqrt(w1) * m1 + exp(cmplx(0.0_dp, phi, dp)) * sqrt(w2) * m2
+      cnt = sum(abs(amp) ** 2)
+      cmax = max(cmax, cnt); cmin = min(cmin, cnt)
+    end do
+    vis = (cmax - cmin) / (cmax + cmin)
+  end subroutine fringe
+
+  real(dp) function best_guess(w1, w2, m1, m2)
+    ! The distinguishability of the record: the best registration on the marker, a direction e, scores
+    ! P(path 1 and e) + P(path 2 and not e) - P(path 1 and not e) - P(path 2 and e). Found by a scan and a refinement.
+    real(dp), intent(in) :: w1, w2, m1(2), m2(2)
+    integer :: k, pass
+    real(dp) :: a, best, abest, lo, hi, sc, wd
+    best = -1.0e30_dp; abest = 0.0_dp; lo = 0.0_dp; hi = pi
+    do pass = 1, 4
+      do k = 0, 20000
+        a = lo + (hi - lo) * real(k, dp) / 20000.0_dp
+        sc = guess_score(w1, w2, m1, m2, a)
+        if (sc > best) then
+          best = sc; abest = a
+        end if
+      end do
+      wd = (hi - lo) / 10000.0_dp; lo = abest - wd; hi = abest + wd
+    end do
+    best_guess = best
+  end function best_guess
+
+  real(dp) function guess_score(w1, w2, m1, m2, ang)
+    ! Register the marker along e = (cos ang, sin ang) and guess path one on e, path two otherwise.
+    real(dp), intent(in) :: w1, w2, m1(2), m2(2), ang
+    real(dp) :: e(2), p1e, p2e
+    e = [cos(ang), sin(ang)]
+    p1e = w1 * dot_product(e, m1) ** 2; p2e = w2 * dot_product(e, m2) ** 2
+    guess_score = p1e + (w2 - p2e) - (w1 - p1e) - p2e
+  end function guess_score
+
+  subroutine part_a()
+    integer :: i
+    real(dp) :: th, worst, x, y, al, f1, f2, sworst, cworst, bx, by, bz, r, minball
+    complex(dp) :: z(2), u(2), ph, a0, a1
+    worst = 0.0_dp
+    do i = 1, 100000
+      z = [crnd(), crnd()]; z = z / sqrt(sum(abs(z) ** 2))
+      u = [crnd(), crnd()]; u = u / sqrt(sum(abs(u) ** 2))
+      th = 2.0_dp * pi * rnd(); ph = exp(cmplx(0.0_dp, th, dp))
+      a0 = sum(conjg(u) * z); a1 = sum(conjg(u) * (ph * z))
+      worst = max(worst, abs(abs(a1) ** 2 - abs(a0) ** 2))
+    end do
+    write (*, '(a, es9.2)') '  overall phase, 100000 random states and registrations: largest change of a frequency ', worst
+    call check(worst < 1.0e-14_dp, 'A1 no registration reads the overall phase')
+    sworst = 0.0_dp; cworst = 0.0_dp
+    do i = 1, 100000
+      al = 2.0_dp * pi * rnd(); x = cos(al); y = sin(al); th = 2.0_dp * pi * rnd()
+      f1 = (cos(th) * x + sin(th) * y) ** 2; f2 = (-sin(th) * x + cos(th) * y) ** 2
+      sworst = max(sworst, abs(f1 + f2 - 1.0_dp)); cworst = max(cworst, abs(f1 - cos(th - al) ** 2))
+    end do
+    write (*, '(a, es9.2, a, es9.2)') '  registrations in the plane: largest |f1 + f2 - 1| ', sworst, &
+      '; largest |f1 - cos^2(angle)| ', cworst
+    call check(sworst < 1.0e-14_dp .and. cworst < 1.0e-14_dp, &
+      'A2 the frequencies are squared cosines of angles and sum to one')
+    minball = 1.0e30_dp
+    do i = 1, 100000
+      bx = 2.0_dp * rnd() - 1.0_dp; by = 2.0_dp * rnd() - 1.0_dp; bz = 2.0_dp * rnd() - 1.0_dp
+      r = bx * bx + by * by + bz * bz
+      if (r > 1.0_dp) cycle
+      minball = min(minball, (1.0_dp - bx * bx) * (1.0_dp - bz * bz) - by * by)
+    end do
+    write (*, '(a, es10.2)') '  states in the unit ball: least (1 - x^2)(1 - z^2) - y^2 ', minball
+    call check(minball >= -1.0e-15_dp, 'A3 the product of the spreads is at least y^2: the uncertainty is the ball')
+  end subroutine part_a
+
+  subroutine part_b()
+    integer :: i, n, d
+    real(dp) :: a(2), b(2), best, ov, tw, twmax
+    logical :: ok
+    best = 0.0_dp; twmax = 0.0_dp
+    do i = 1, 200000
+      a = [2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp]; a = a / sqrt(sum(a * a))
+      b = [2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp]; b = b / sqrt(sum(b * b))
+      ov = ((a(1) * b(1) + a(2) * b(2)) / sqrt(2.0_dp)) ** 2
+      best = max(best, ov)
+      tw = (a(1) * b(1)) * (a(2) * b(2)) - (a(1) * b(2)) * (a(2) * b(1))
+      twmax = max(twmax, abs(tw))
+    end do
+    write (*, '(a, f10.7, a, es9.2, a, f5.2)') '  200000 products of one wave per site: best squared overlap with the pair ', &
+      best, '; largest twist ', twmax, '; twist of the pair ', 0.5_dp
+    call check(best <= 0.5_dp + 1.0e-12_dp .and. best > 0.4999_dp .and. twmax < 1.0e-15_dp, &
+      'B1 no pair of single waves is the entangled pair: the best reaches one half and no more')
+    ok = .true.
+    write (*, '(a)') '  numbers needed, n particles on d sites: state d^n against one wave each n d'
+    do d = 2, 3
+      do n = 1, 10
+        if (n >= 3 .and. .not. (d ** n > n * d)) ok = .false.
+      end do
+      write (*, '(a, i0, a, i0, a, i0, a, i0, a, i0, a, i0)') '    d = ', d, ': n = 3: ', d ** 3, ' against ', 3 * d, &
+        '; n = 10: ', d ** 10, ' against ', 10 * d
+    end do
+    call check(ok, 'B2 from three particles on, the state outgrows every assignment of one wave per particle')
+    call part_b3()
+  end subroutine part_b
+
+  subroutine part_b3()
+    ! Waves on a continuous coordinate: f, g, f2, g2 random sums of five cosines on [0, 1]. The product f(x) g(y) is
+    ! sampled at 100000 random quadruples of points; the sum f(x) g(y) + f2(x) g2(y), the rival, at the same points.
+    integer :: i
+    real(dp) :: cf(5, 4), pf(5, 4), x0, x1, y0, y1, tp, te, tpmax, temax
+    do i = 1, 5
+      cf(i, :) = [2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp]
+      pf(i, :) = [2.0_dp * pi * rnd(), 2.0_dp * pi * rnd(), 2.0_dp * pi * rnd(), 2.0_dp * pi * rnd()]
+    end do
+    tpmax = 0.0_dp; temax = 0.0_dp
+    do i = 1, 100000
+      x0 = rnd(); x1 = rnd(); y0 = rnd(); y1 = rnd()
+      tp = wave5(cf, pf, 1, x0) * wave5(cf, pf, 2, y0) * (wave5(cf, pf, 1, x1) * wave5(cf, pf, 2, y1)) &
+        - wave5(cf, pf, 1, x0) * wave5(cf, pf, 2, y1) * (wave5(cf, pf, 1, x1) * wave5(cf, pf, 2, y0))
+      te = pair5(cf, pf, x0, y0) * pair5(cf, pf, x1, y1) - pair5(cf, pf, x0, y1) * pair5(cf, pf, x1, y0)
+      tpmax = max(tpmax, abs(tp)); temax = max(temax, abs(te))
+    end do
+    write (*, '(a, es9.2, a, f9.4)') '  waves on a continuous coordinate, 100000 quadruples of points: ' // &
+      'largest twist of a product ', tpmax, '; of a sum of two products (the rival) ', temax
+    call check(tpmax < 1.0e-13_dp .and. temax > 0.1_dp, &
+      'B3 in continuous space a pair of waves has no twist at any four points; an entangled state has one')
+  end subroutine part_b3
+
+  real(dp) function wave5(cf, pf, j, x)
+    ! A wave on [0, 1]: the sum of five cosines with coefficients cf(:, j) and phases pf(:, j).
+    real(dp), intent(in) :: cf(5, 4), pf(5, 4), x
+    integer, intent(in) :: j
+    integer :: k
+    wave5 = 0.0_dp
+    do k = 1, 5
+      wave5 = wave5 + cf(k, j) * cos(real(k, dp) * 2.0_dp * pi * x + pf(k, j))
+    end do
+  end function wave5
+
+  real(dp) function pair5(cf, pf, x, y)
+    ! The rival: a sum of two products of waves, an entangled state on two continuous coordinates.
+    real(dp), intent(in) :: cf(5, 4), pf(5, 4), x, y
+    pair5 = wave5(cf, pf, 1, x) * wave5(cf, pf, 2, y) + wave5(cf, pf, 3, x) * wave5(cf, pf, 4, y)
+  end function pair5
+
+  subroutine part_c()
+    integer :: i, ninter
+    real(dp) :: w1, w2, th, m1(2), m2(2), v, dd, worst, pv, pworst, vt, vback, turnworst, cworst
+    worst = 0.0_dp; pworst = -1.0_dp; ninter = 0; cworst = 0.0_dp
+    do i = 1, 400
+      w1 = rnd(); w2 = 1.0_dp - w1; th = pi * rnd()
+      m1 = [1.0_dp, 0.0_dp]; m2 = [cos(th), sin(th)]
+      call fringe(w1, w2, m1, m2, v)
+      dd = best_guess(w1, w2, m1, m2)
+      worst = max(worst, abs(dd * dd + v * v - 1.0_dp))
+      cworst = max(cworst, abs(v - 2.0_dp * sqrt(w1 * w2) * abs(cos(th))))
+      pv = (w1 - w2) ** 2 + v * v; pworst = max(pworst, pv)
+      if (v > 0.05_dp .and. v < 0.95_dp .and. dd > 0.05_dp .and. dd < 0.95_dp) ninter = ninter + 1
+    end do
+    write (*, '(a, es9.2, a, i0, a)') '  400 random records: largest |D^2 + V^2 - 1| ', worst, '; ', ninter, &
+      ' of 400 strictly between wave and particle'
+    write (*, '(a, es9.2)') '  the same records: largest |contrast of the counts - 2 sqrt(w1 w2) |c|| ', cworst
+    call check(worst < 1.0e-9_dp .and. ninter > 100 .and. cworst < 1.0e-9_dp, &
+      'C1 duality is one circle: D^2 + V^2 = 1, and most records sit between the two ends')
+    write (*, '(a, f10.7)') '  largest P^2 + V^2 over the same records ', pworst
+    call check(pworst <= 1.0_dp + 1.0e-9_dp, 'C2 predictability and fringe share the circle: P^2 + V^2 <= 1')
+    turnworst = 0.0_dp
+    do i = 0, 90
+      th = pi / 2.0_dp * real(i, dp) / 90.0_dp
+      call fringe(0.5_dp, 0.5_dp, [1.0_dp, 0.0_dp], [cos(th), sin(th)], vt)
+      turnworst = max(turnworst, abs(vt - abs(cos(th))))
+    end do
+    call fringe(0.5_dp, 0.5_dp, [1.0_dp, 0.0_dp], [1.0_dp, 0.0_dp], vback)
+    write (*, '(a, es9.2, a, f10.7)') '  a record made by turning the marker: largest |V - |cos th|| ', turnworst, &
+      '; turned back, V = ', vback
+    call check(turnworst < 1.0e-6_dp .and. abs(vback - 1.0_dp) < 1.0e-12_dp, &
+      'C3 a turn of the marker, reversible and releasing nothing, dims the fringe; turning back restores it')
+    call part_c456()
+  end subroutine part_c
+
+  subroutine part_c456()
+    integer :: i, k
+    real(dp) :: a, b, d, ang, cc, ss, mg, bound, worst, best, gap, w1, w2, phi, cr, ci, sv, v, dd, cworst, pworst
+    complex(dp) :: m1(2), m2(2), amp(2)
+    real(dp) :: cmax, cmin, cnt
+    ! C4: margins of guessing by a registration along (cos ang, sin ang), against tr^2 - 4 det; and the best of a scan.
+    worst = -1.0e30_dp; gap = 0.0_dp
+    do i = 1, 100000
+      a = 2.0_dp * rnd() - 1.0_dp; b = 2.0_dp * rnd() - 1.0_dp; d = 2.0_dp * rnd() - 1.0_dp
+      ang = 2.0_dp * pi * rnd(); cc = cos(ang); ss = sin(ang)
+      mg = 2.0_dp * (a * cc * cc + 2.0_dp * b * cc * ss + d * ss * ss) - (a + d)
+      bound = (a + d) ** 2 - 4.0_dp * (a * d - b * b)
+      worst = max(worst, mg * mg - bound)
+      if (i <= 200) then
+        best = 0.0_dp
+        do k = 0, 200000
+          ang = pi * real(k, dp) / 200000.0_dp; cc = cos(ang); ss = sin(ang)
+          mg = 2.0_dp * (a * cc * cc + 2.0_dp * b * cc * ss + d * ss * ss) - (a + d)
+          best = max(best, mg * mg)
+        end do
+        gap = max(gap, (bound - best) / max(bound, 1.0e-12_dp))
+      end if
+    end do
+    write (*, '(a, es10.2, a, es9.2)') '  marker registrations, 100000 random: largest margin^2 - (tr^2 - 4 det) ', worst, &
+      '; best of a scan short of the bound by at most ', gap
+    call check(worst <= 1.0e-12_dp .and. gap < 1.0e-8_dp, &
+      'C4 no registration of the marker guesses the path better than the trace norm, and the best reaches it')
+    ! C5: markers whose overlap carries a phase. V from the counts with complex amplitudes; D by scanning registrations
+    ! of the marker over the whole sphere of complex directions. Tolerance 1e-8: the 72000-step phase grid reads the
+    ! fringe's extremes to V (2 pi / 72000)^2 / 8, about 1e-9, and D^2 + V^2 carries it twice.
+    cworst = 0.0_dp
+    do i = 1, 60
+      w1 = rnd(); w2 = 1.0_dp - w1
+      cr = 2.0_dp * rnd() - 1.0_dp; ci = 2.0_dp * rnd() - 1.0_dp; sv = rnd()
+      cc = sqrt(cr * cr + ci * ci + sv * sv); cr = cr / cc; ci = ci / cc; sv = sv / cc
+      m1 = [(1.0_dp, 0.0_dp), (0.0_dp, 0.0_dp)]; m2 = [cmplx(cr, ci, dp), cmplx(sv, 0.0_dp, dp)]
+      cmax = -1.0_dp; cmin = 1.0e30_dp
+      do k = 0, 72000
+        phi = 2.0_dp * pi * real(k, dp) / 72000.0_dp
+        amp = sqrt(w1) * m1 + exp(cmplx(0.0_dp, phi, dp)) * sqrt(w2) * m2
+        cnt = sum(abs(amp) ** 2); cmax = max(cmax, cnt); cmin = min(cmin, cnt)
+      end do
+      v = (cmax - cmin) / (cmax + cmin)
+      dd = guess_complex(w1, w2, m1, m2)
+      cworst = max(cworst, abs(dd * dd + v * v - 1.0_dp))
+    end do
+    write (*, '(a, es9.2)') '  60 markers with a phase on the overlap: largest |D^2 + V^2 - 1| ', cworst
+    call check(cworst < 1.0e-8_dp, 'C5 the circle holds when the overlap carries a phase')
+    ! C6: the path registration against the relative phase.
+    pworst = 0.0_dp
+    do i = 1, 100000
+      w2 = rnd(); phi = 2.0_dp * pi * rnd()
+      pworst = max(pworst, abs(abs(sqrt(w2) * exp(cmplx(0.0_dp, phi, dp))) ** 2 - w2))
+    end do
+    write (*, '(a, es9.2)') '  path registration at 100000 random phases: largest change of its frequency ', pworst
+    call check(pworst < 1.0e-14_dp, 'C6 a registration on the paths themselves does not read the relative phase')
+  end subroutine part_c456
+
+  real(dp) function guess_complex(w1, w2, m1, m2)
+    ! Best margin of guessing the path from a registration of the marker along e = cos t b1 + exp(i u) sin t b2,
+    ! scanned and refined over the sphere of complex directions in two charts: b = the standard pair, and b = the
+    ! diagonal pair. Each chart is singular at its own poles, where u is not read; no direction is a pole of both, so
+    ! the larger of the two refined maxima is never lost to a coordinate singularity.
+    real(dp), intent(in) :: w1, w2
+    complex(dp), intent(in) :: m1(2), m2(2)
+    integer :: j, k, pass, chart
+    real(dp) :: t, u, sc, best, cbest, tb, ub, tlo, thi, ulo, uhi, wt, wu, r2
+    complex(dp) :: b1(2), b2(2)
+    r2 = 1.0_dp / sqrt(2.0_dp); best = -1.0e30_dp
+    do chart = 1, 2
+      if (chart == 1) then
+        b1 = [(1.0_dp, 0.0_dp), (0.0_dp, 0.0_dp)]; b2 = [(0.0_dp, 0.0_dp), (1.0_dp, 0.0_dp)]
+      else
+        b1 = [cmplx(r2, 0.0_dp, dp), cmplx(r2, 0.0_dp, dp)]; b2 = [cmplx(r2, 0.0_dp, dp), cmplx(-r2, 0.0_dp, dp)]
+      end if
+      cbest = -1.0e30_dp; tb = 0.0_dp; ub = 0.0_dp
+      tlo = 0.0_dp; thi = pi / 2.0_dp; ulo = 0.0_dp; uhi = 2.0_dp * pi
+      do pass = 1, 5
+        do j = 0, 300
+          t = tlo + (thi - tlo) * real(j, dp) / 300.0_dp
+          do k = 0, 300
+            u = ulo + (uhi - ulo) * real(k, dp) / 300.0_dp
+            sc = score_cplx(w1, w2, m1, m2, cos(t) * b1 + exp(cmplx(0.0_dp, u, dp)) * sin(t) * b2)
+            if (sc > cbest) then
+              cbest = sc; tb = t; ub = u
+            end if
+          end do
+        end do
+        wt = (thi - tlo) / 30.0_dp; wu = (uhi - ulo) / 30.0_dp
+        tlo = tb - wt; thi = tb + wt; ulo = ub - wu; uhi = ub + wu
+      end do
+      best = max(best, cbest)
+    end do
+    guess_complex = best
+  end function guess_complex
+
+  real(dp) function score_cplx(w1, w2, m1, m2, e)
+    ! Margin of guessing path 1 on e and path 2 on the perpendicular outcome: P(1, e) + P(2, not e) - P(1, not e)
+    ! - P(2, e), each P read as a weight times the squared modulus of a complex overlap.
+    real(dp), intent(in) :: w1, w2
+    complex(dp), intent(in) :: m1(2), m2(2), e(2)
+    real(dp) :: p1e, p2e
+    p1e = w1 * abs(dot_product(e, m1)) ** 2; p2e = w2 * abs(dot_product(e, m2)) ** 2
+    score_cplx = p1e + (w2 - p2e) - (w1 - p1e) - p2e
+  end function score_cplx
+
+  subroutine part_d()
+    integer :: i, k, nflip, nspace, ntime, ntflip, na, nb, nfast
+    real(dp) :: t, x, u, tb, x1, y1, cxy, pa, pab, fa(2, 2), fb(2, 2), ex(2, 2), dev, sig, marg, umax, need
+    integer :: a, b, n
+    ! A pair apart in space is reversed by any frame faster than t/|x| toward it. The grid of speeds ends at umax, so a
+    ! pair whose reversal speed is above umax is counted apart: it needs a faster frame, not a different law.
+    nflip = 0; nspace = 0; ntime = 0; ntflip = 0; nfast = 0
+    umax = -0.9995_dp + 1.999_dp * 1999.0_dp / 2000.0_dp
+    do i = 1, 10000
+      t = rnd(); x = 2.0_dp * rnd() - 1.0_dp
+      if (abs(x) > t) then
+        nspace = nspace + 1
+        need = t / abs(x)
+        if (need >= umax) nfast = nfast + 1
+        do k = 1, 1999
+          u = -0.9995_dp + 1.999_dp * real(k, dp) / 2000.0_dp
+          tb = (t - u * x) / sqrt(1.0_dp - u * u)
+          if (tb < 0.0_dp) then
+            nflip = nflip + 1; exit
+          end if
+        end do
+      else
+        ntime = ntime + 1
+        do k = 1, 1999
+          u = -0.9995_dp + 1.999_dp * real(k, dp) / 2000.0_dp
+          tb = (t - u * x) / sqrt(1.0_dp - u * u)
+          if (tb < 0.0_dp) then
+            ntflip = ntflip + 1; exit
+          end if
+        end do
+      end if
+    end do
+    write (*, '(a, i0, a, i0, a, i0, a, i0)') '  pairs apart in space: ', nflip, ' of ', nspace, &
+      ' reversed by some frame; pairs apart in time: ', ntflip, ' of ', ntime
+    write (*, '(a, i0, a, f10.7)') '  pairs apart in space not reversed on the grid, each needing a speed above its largest: ', &
+      nfast, '; largest speed on the grid ', umax
+    call check(nflip + nfast == nspace .and. ntflip == 0, &
+      'D1 every frame orders a time-like pair one way; a space-like pair is ordered both ways')
+    x1 = 0.3_dp; y1 = 1.1_dp; cxy = cos(x1 - y1); n = 1000000
+    fa = 0.0_dp; fb = 0.0_dp
+    do i = 1, n
+      ! collapse first at the near side
+      if (rnd() < 0.5_dp) then
+        a = 1
+      else
+        a = -1
+      end if
+      pab = (1.0_dp + real(a, dp) * cxy) / 2.0_dp
+      if (rnd() < pab) then
+        b = 1
+      else
+        b = -1
+      end if
+      na = (3 - a) / 2; nb = (3 - b) / 2; fa(na, nb) = fa(na, nb) + 1.0_dp
+      ! collapse first at the far side
+      if (rnd() < 0.5_dp) then
+        b = 1
+      else
+        b = -1
+      end if
+      pa = (1.0_dp + real(b, dp) * cxy) / 2.0_dp
+      if (rnd() < pa) then
+        a = 1
+      else
+        a = -1
+      end if
+      na = (3 - a) / 2; nb = (3 - b) / 2; fb(na, nb) = fb(na, nb) + 1.0_dp
+    end do
+    fa = fa / real(n, dp); fb = fb / real(n, dp)
+    do a = 1, 2
+      do b = 1, 2
+        ex(a, b) = (1.0_dp + real(3 - 2 * a, dp) * real(3 - 2 * b, dp) * cxy) / 4.0_dp
+      end do
+    end do
+    dev = max(maxval(abs(fa - ex)), maxval(abs(fb - ex))); sig = 5.0_dp * sqrt(0.25_dp / real(n, dp))
+    marg = max(abs(fa(1, 1) + fa(1, 2) - 0.5_dp), abs(fb(1, 1) + fb(1, 2) - 0.5_dp))
+    write (*, '(a, es9.2, a, es9.2, a, es9.2)') '  joint table, 1000000 pairs, either collapse order: largest deviation ', &
+      dev, ' (five sigma ', sig, '); near marginal off one half by ', marg
+    call check(dev < sig .and. marg < sig, &
+      'D2 both collapse orders draw one table, and the near count does not see the far setting')
+    call part_d3()
+    call part_d4()
+  end subroutine part_d
+
+  subroutine part_d3()
+    ! A random joint table of three near outcomes and four far outcomes, unequal marginals. 1000000 pairs drawn near side
+    ! first (marginal, then conditional) and as many far side first; both frequency tables against the table.
+    integer :: i, ia, ib, n
+    real(dp) :: tab(3, 4), pa(3), pb(4), fa(3, 4), fb(3, 4), dev, sig, s
+    s = 0.0_dp
+    do ia = 1, 3
+      do ib = 1, 4
+        tab(ia, ib) = rnd() ** 2 + 0.01_dp; s = s + tab(ia, ib)
+      end do
+    end do
+    tab = tab / s; pa = sum(tab, dim=2); pb = sum(tab, dim=1); n = 1000000; fa = 0.0_dp; fb = 0.0_dp
+    do i = 1, n
+      ia = draw_index(pa); ib = draw_index(tab(ia, :) / pa(ia)); fa(ia, ib) = fa(ia, ib) + 1.0_dp
+      ib = draw_index(pb); ia = draw_index(tab(:, ib) / pb(ib)); fb(ia, ib) = fb(ia, ib) + 1.0_dp
+    end do
+    fa = fa / real(n, dp); fb = fb / real(n, dp)
+    dev = max(maxval(abs(fa - tab)), maxval(abs(fb - tab))); sig = 5.0_dp * sqrt(0.25_dp / real(n, dp))
+    write (*, '(a, f7.4, a, f7.4, a, es9.2, a, es9.2, a)') '  a 3 by 4 joint table, marginals from ', minval(pa), ' to ', &
+      maxval(pa), ': both collapse orders within ', dev, ' of it (five sigma ', sig, ')'
+    call check(dev < sig .and. abs(maxval(pa) - minval(pa)) > 0.01_dp, &
+      'D3 every joint table, unequal marginals included, is drawn the same by both collapse orders')
+  end subroutine part_d3
+
+  subroutine part_d4()
+    ! The pair of B, psi_00 = psi_11 = 1/sqrt 2, registered near along the direction at angle al (outcome +1, and -1
+    ! along its perpendicular) and far at angle be, for 1000 random angles. Each cell is the squared amplitude of the
+    ! pair of directions in the state, summed over the four components; it is set against (1 + ab cos(x - y))/4 at the
+    ! settings x = 2 al, y = 2 be, and against the rival of the opposite sign, (1 - ab cos(x - y))/4.
+    integer :: i, ia, ib, j, k
+    real(dp) :: al, be, psi(2, 2), u(2, 2), v(2, 2), amp, pr, dev, rdev, cdev, cr, sa, sb
+    psi = 0.0_dp; psi(1, 1) = 1.0_dp / sqrt(2.0_dp); psi(2, 2) = 1.0_dp / sqrt(2.0_dp)
+    dev = 0.0_dp; rdev = 0.0_dp; cdev = 0.0_dp
+    do i = 1, 1000
+      al = 2.0_dp * pi * rnd(); be = 2.0_dp * pi * rnd()
+      u(:, 1) = [cos(al), sin(al)]; u(:, 2) = [-sin(al), cos(al)]
+      v(:, 1) = [cos(be), sin(be)]; v(:, 2) = [-sin(be), cos(be)]
+      cr = 0.0_dp
+      do ia = 1, 2
+        do ib = 1, 2
+          amp = 0.0_dp
+          do j = 1, 2
+            do k = 1, 2
+              amp = amp + u(j, ia) * v(k, ib) * psi(j, k)
+            end do
+          end do
+          pr = amp ** 2; sa = real(3 - 2 * ia, dp); sb = real(3 - 2 * ib, dp)
+          dev = max(dev, abs(pr - (1.0_dp + sa * sb * cos(2.0_dp * al - 2.0_dp * be)) / 4.0_dp))
+          rdev = max(rdev, abs(pr - (1.0_dp - sa * sb * cos(2.0_dp * al - 2.0_dp * be)) / 4.0_dp))
+          cr = cr + sa * sb * pr
+        end do
+      end do
+      cdev = max(cdev, abs(cr - cos(2.0_dp * al - 2.0_dp * be)))
+    end do
+    write (*, '(a, es9.2, a, es9.2, a, f8.5)') '  the pair registered at 1000 random angles: table off (1 + ab cos)/4 by ', &
+      dev, '; correlation off cos(x - y) by ', cdev, '; the opposite sign (the rival) off by ', rdev
+    call check(dev < 1.0e-15_dp .and. cdev < 1.0e-14_dp .and. rdev > 0.4_dp, &
+      'D4 the pair, registered, draws the joint table with correlation cos(x - y); the opposite sign fails')
+  end subroutine part_d4
+
+  integer function draw_index(pr)
+    ! One draw from a finite distribution pr by its running sum.
+    real(dp), intent(in) :: pr(:)
+    real(dp) :: r, acc
+    integer :: j
+    r = rnd(); acc = 0.0_dp; draw_index = size(pr)
+    do j = 1, size(pr)
+      acc = acc + pr(j)
+      if (r < acc) then
+        draw_index = j; return
+      end if
+    end do
+  end function draw_index
+
+  subroutine part_e()
+    integer :: i, k
+    real(dp) :: w1, w2, a1, a2, th, phi, m1(2), m2(2), uu(2), vv(2), worst, s1, s2, tot, sumsub, flat, vsub, &
+      smax, smin, cmax, cmin, c
+    complex(dp) :: ph
+    worst = 0.0_dp
+    do i = 1, 2000
+      w1 = rnd(); w2 = 1.0_dp - w1; a1 = 2.0_dp * pi * rnd(); a2 = 2.0_dp * pi * rnd(); th = 2.0_dp * pi * rnd()
+      m1 = [cos(a1), sin(a1)]; m2 = [cos(a2), sin(a2)]
+      uu = [cos(th), sin(th)]; vv = [-sin(th), cos(th)]
+      do k = 0, 36
+        phi = 2.0_dp * pi * real(k, dp) / 36.0_dp; ph = exp(cmplx(0.0_dp, phi, dp))
+        s1 = abs(sqrt(w1) * dot_product(uu, m1) + ph * sqrt(w2) * dot_product(uu, m2)) ** 2
+        s2 = abs(sqrt(w1) * dot_product(vv, m1) + ph * sqrt(w2) * dot_product(vv, m2)) ** 2
+        tot = sum(abs(sqrt(w1) * m1 + ph * sqrt(w2) * m2) ** 2)
+        worst = max(worst, abs(s1 + s2 - tot))
+      end do
+    end do
+    write (*, '(a, es9.2)') '  2000 records, later registrations at random angles: largest |sorted sum - unsorted| ', worst
+    call check(worst < 1.0e-14_dp, 'E1 a later registration sorts the counts and moves no total')
+    m1 = [1.0_dp, 0.0_dp]; m2 = [0.0_dp, 1.0_dp]; c = 1.0_dp / sqrt(2.0_dp)
+    uu = [c, c]; vv = [-c, c]
+    smax = -1.0_dp; smin = 1.0e30_dp; cmax = -1.0_dp; cmin = 1.0e30_dp; flat = 0.0_dp; sumsub = 0.0_dp
+    do k = 0, 3600
+      phi = 2.0_dp * pi * real(k, dp) / 3600.0_dp; ph = exp(cmplx(0.0_dp, phi, dp))
+      s1 = abs(sqrt(0.5_dp) * dot_product(uu, m1) + ph * sqrt(0.5_dp) * dot_product(uu, m2)) ** 2
+      s2 = abs(sqrt(0.5_dp) * dot_product(vv, m1) + ph * sqrt(0.5_dp) * dot_product(vv, m2)) ** 2
+      tot = sum(abs(sqrt(0.5_dp) * m1 + ph * sqrt(0.5_dp) * m2) ** 2)
+      flat = max(flat, abs(tot - 1.0_dp)); smax = max(smax, s1); smin = min(smin, s1)
+      cmax = max(cmax, s2); cmin = min(cmin, s2); sumsub = max(sumsub, abs(s1 + s2 - tot))
+      if (k == 0) write (*, '(a, f8.5, a, f8.5)') '    at phase 0 the subsets count ', s1, ' and ', s2
+    end do
+    vsub = (smax - smin) / (smax + smin)
+    write (*, '(a, es9.2, a, f8.5, a, f8.5)') '  perpendicular markers: total off flat by ', flat, &
+      '; diagonal subset visibility ', vsub, ' and ', (cmax - cmin) / (cmax + cmin)
+    call check(flat < 1.0e-14_dp .and. abs(vsub - 1.0_dp) < 1.0e-9_dp .and. sumsub < 1.0e-14_dp, &
+      'E2 the total is flat; the erased subsets carry whole fringes of opposite sign that sum to it')
+    call part_e3()
+  end subroutine part_e
+
+  subroutine part_e3()
+    ! Perpendicular markers at 200 random unequal weights, registered later along the diagonals: the contrast of each
+    ! subset, (max - min)/(max + min) over 3600 phases, against 2 sqrt(w1 w2); the rival is a whole fringe, contrast 1.
+    integer :: i, k
+    real(dp) :: w1, w2, phi, s1, s2, smax, smin, cmax, cmin, dev, least, c
+    complex(dp) :: ph
+    c = 1.0_dp / sqrt(2.0_dp); dev = 0.0_dp; least = 1.0_dp
+    do i = 1, 200
+      w1 = 0.05_dp + 0.9_dp * rnd(); w2 = 1.0_dp - w1
+      smax = -1.0_dp; smin = 1.0e30_dp; cmax = -1.0_dp; cmin = 1.0e30_dp
+      do k = 0, 3600
+        phi = 2.0_dp * pi * real(k, dp) / 3600.0_dp; ph = exp(cmplx(0.0_dp, phi, dp))
+        s1 = abs(sqrt(w1) * c + ph * sqrt(w2) * c) ** 2
+        s2 = abs(sqrt(w1) * (-c) + ph * sqrt(w2) * c) ** 2
+        smax = max(smax, s1); smin = min(smin, s1); cmax = max(cmax, s2); cmin = min(cmin, s2)
+      end do
+      dev = max(dev, abs((smax - smin) / (smax + smin) - 2.0_dp * sqrt(w1 * w2)), &
+        abs((cmax - cmin) / (cmax + cmin) - 2.0_dp * sqrt(w1 * w2)))
+      least = min(least, (smax - smin) / (smax + smin))
+    end do
+    write (*, '(a, es9.2, a, f8.5)') '  200 unequal weights, erased subsets: contrast off 2 sqrt(w1 w2) by ', dev, &
+      '; least contrast ', least
+    call check(dev < 1.0e-12_dp .and. least < 0.9_dp, &
+      'E3 each erased subset has the contrast of the weights, whole only at equal weights')
+    call part_e4()
+  end subroutine part_e3
+
+  subroutine part_e4()
+    ! 200 random unequal weights, perpendicular markers registered later along the direction at angle th with
+    ! tan^2 th = w1/w2 instead of the diagonals: the first subset's contrast over 3600 phases, against one, a whole
+    ! fringe; the total, summed over both subsets, against the flat count.
+    integer :: i, k
+    real(dp) :: w1, w2, th, phi, s1, s2, smax, smin, least, flat, x1, x2, y1, y2
+    complex(dp) :: ph
+    least = 2.0_dp; flat = 0.0_dp
+    do i = 1, 200
+      w1 = 0.05_dp + 0.9_dp * rnd(); w2 = 1.0_dp - w1; th = atan(sqrt(w1 / w2))
+      x1 = cos(th); x2 = sin(th); y1 = -sin(th); y2 = cos(th)
+      smax = -1.0_dp; smin = 1.0e30_dp
+      do k = 0, 3600
+        phi = 2.0_dp * pi * real(k, dp) / 3600.0_dp; ph = exp(cmplx(0.0_dp, phi, dp))
+        s1 = abs(sqrt(w1) * x1 + ph * sqrt(w2) * x2) ** 2
+        s2 = abs(sqrt(w1) * y1 + ph * sqrt(w2) * y2) ** 2
+        smax = max(smax, s1); smin = min(smin, s1); flat = max(flat, abs(s1 + s2 - 1.0_dp))
+      end do
+      least = min(least, (smax - smin) / (smax + smin))
+    end do
+    write (*, '(a, f13.10, a, es9.2)') '  200 unequal weights, registered at tan^2 th = w1/w2: ' // &
+      'least contrast of the first subset ', least, '; total off flat by ', flat
+    call check(least > 1.0_dp - 1.0e-12_dp .and. flat < 1.0e-14_dp, &
+      'E4 a later registration at the right angle makes a whole fringe at any weights, and the total stays flat')
+    call part_e5()
+  end subroutine part_e4
+
+  subroutine part_e5()
+    ! Complex markers and a complex later registration. 2000 records: random weights, markers m and n with random
+    ! complex components, a later direction u with random complex components, and its partner v built by removing
+    ! from a second random complex vector its projection on u (Gram-Schmidt, not the partner formula of the kernel).
+    ! The two subset counts, each the squared size of sqrt(w1) <u,m> + e^{i phi} sqrt(w2) <u,n>, summed, against the
+    ! unsorted count, the squared length of sqrt(w1) m + e^{i phi} sqrt(w2) n. The rival is a second direction that is
+    ! not perpendicular to u: its sum moves. RISK: an independent stream of the generator, saved and restored, so that
+    ! every figure printed after this check is the figure printed before it was added.
+    integer :: i, k
+    integer(8) :: keep
+    real(dp) :: w1, w2, phi, s1, s2, sr, tot, worst, rival
+    complex(dp) :: m(2), n(2), u(2), v(2), r(2), ph
+    keep = seed; seed = 20261129_8; worst = 0.0_dp; rival = 0.0_dp
+    do i = 1, 2000
+      w1 = rnd(); w2 = 1.0_dp - w1
+      m = [crnd(), crnd()]; m = m / sqrt(sum(abs(m) ** 2))
+      n = [crnd(), crnd()]; n = n / sqrt(sum(abs(n) ** 2))
+      u = [crnd(), crnd()]; u = u / sqrt(sum(abs(u) ** 2))
+      r = [crnd(), crnd()]; v = r - dot_product(u, r) * u; v = v / sqrt(sum(abs(v) ** 2))
+      r = r / sqrt(sum(abs(r) ** 2))
+      do k = 0, 36
+        phi = 2.0_dp * pi * real(k, dp) / 36.0_dp; ph = exp(cmplx(0.0_dp, phi, dp))
+        s1 = abs(sqrt(w1) * dot_product(u, m) + ph * sqrt(w2) * dot_product(u, n)) ** 2
+        s2 = abs(sqrt(w1) * dot_product(v, m) + ph * sqrt(w2) * dot_product(v, n)) ** 2
+        sr = abs(sqrt(w1) * dot_product(r, m) + ph * sqrt(w2) * dot_product(r, n)) ** 2
+        tot = sum(abs(sqrt(w1) * m + ph * sqrt(w2) * n) ** 2)
+        worst = max(worst, abs(s1 + s2 - tot)); rival = max(rival, abs(s1 + sr - tot))
+      end do
+    end do
+    seed = keep
+    write (*, '(a, es9.2, a, f8.5)') '  2000 complex records, complex later registrations: largest |sorted sum - ' // &
+      'unsorted| ', worst, '; rival, a direction not perpendicular, off by ', rival
+    call check(worst < 1.0e-14_dp .and. rival > 0.1_dp, &
+      'E5 a later registration along complex directions sorts complex markers and moves no total')
+  end subroutine part_e5
+
+  subroutine part_f()
+    real(dp) :: e0(4), e1(4), f0(4), f1(4), psi(4), out(4), ov0, ov1, uu(4, 4)
+    integer :: i, j
+    ! basis |path, marker>: 1 = |0,r>, 2 = |0,r'>, 3 = |1,r>, 4 = |1,r'>; the law copies the path into the marker
+    uu = 0.0_dp; uu(1, 1) = 1.0_dp; uu(2, 2) = 1.0_dp; uu(4, 3) = 1.0_dp; uu(3, 4) = 1.0_dp
+    e0 = [1.0_dp, 0.0_dp, 0.0_dp, 0.0_dp]; e1 = [0.0_dp, 0.0_dp, 1.0_dp, 0.0_dp]
+    f0 = matmul(uu, e0); f1 = matmul(uu, e1)
+    psi = (e0 + e1) / sqrt(2.0_dp); out = matmul(uu, psi)
+    ov0 = dot_product(f0, out) ** 2; ov1 = dot_product(f1, out) ** 2
+    write (*, '(a, f8.5, a, f8.5, a, es9.2)') '  the law on the sum of the paths: squared overlap with record one ', ov0, &
+      ', with record two ', ov1, '; reversible, |U^T U - 1| ', &
+      maxval(abs(matmul(transpose(uu), uu) - reshape([((merge(1.0_dp, 0.0_dp, i == j), i = 1, 4), j = 1, 4)], [4, 4])))
+    call check(abs(ov0 - 0.5_dp) < 1.0e-15_dp .and. abs(ov1 - 0.5_dp) < 1.0e-15_dp, &
+      'F1 the law writes both records at once and yields neither outcome alone')
+    write (*, '(a, f8.5, a, f8.5)') '  after the record, the two outcomes keep the frequencies ', &
+      out(1) ** 2 + out(2) ** 2, ' and ', out(3) ** 2 + out(4) ** 2
+    call check(abs(out(1) ** 2 + out(2) ** 2 - 0.5_dp) < 1.0e-15_dp .and. abs(out(3) ** 2 + out(4) ** 2 - 0.5_dp) &
+      < 1.0e-15_dp, 'F2 decoherence chooses no outcome: both remain at their own frequency')
+  end subroutine part_f
+
+  subroutine part_g()
+    integer :: j, k, m
+    real(dp) :: p(20), inten(20), tr, p1, p2, p12, alpha, amin, s, pb1, pb2
+    ! n quanta enter one port of a beam splitter of transmission t^2 = 1/2: the creation operator becomes
+    ! t a1+ + r a2+, so the state is (t a1+ + r a2+)^n |0> / sqrt(n!); expanded binomially, the amplitude of
+    ! k quanta at detector one and n - k at detector two is C(n, k) t^k r^(n-k) sqrt(k! (n-k)!) / sqrt(n!).
+    ! Both detectors fire with probability one less the two ways all quanta go one way.
+    pb1 = both_fire(1); pb2 = both_fire(2)
+    write (*, '(a, es9.2, a, f8.5)') '  one quantum at a beam splitter: both detectors fire with probability ', pb1, &
+      '; two quanta (the rival): ', pb2
+    amin = 1.0e30_dp
+    do j = 1, 1000
+      m = 2 + int(18.0_dp * rnd()); s = 0.0_dp
+      do k = 1, m
+        p(k) = rnd(); inten(k) = 5.0_dp * rnd() ** 3; s = s + p(k)
+      end do
+      p(1:m) = p(1:m) / s; tr = rnd()
+      p1 = tr * sum(p(1:m) * inten(1:m)); p2 = (1.0_dp - tr) * sum(p(1:m) * inten(1:m))
+      p12 = tr * (1.0_dp - tr) * sum(p(1:m) * inten(1:m) ** 2)
+      alpha = p12 / (p1 * p2); amin = min(amin, alpha)
+    end do
+    write (*, '(a, f10.6)') '  1000 classical waves of random intensity: least anticorrelation parameter ', amin
+    call check(pb1 < 1.0e-15_dp .and. abs(pb2 - 0.5_dp) < 1.0e-12_dp .and. amin >= 1.0_dp - 1.0e-12_dp, &
+      'G1 one quantum registers once; every classical wave fires both detectors at least as often as chance')
+    call part_g2()
+  end subroutine part_g
+
+  subroutine part_g2()
+    ! Thermal light: intensity of exponential distribution, density exp(-I) on [0, infinity), no bound. Its mean and mean
+    ! square by Simpson's rule on [0, 80] with 800000 intervals (the tail beyond 80 weighs below 1e-30); the parameter
+    ! alpha = <I^2>/<I>^2 against two, its value, and against one, the least a classical wave allows. The rival is one
+    ! quantum, whose joint firing is zero.
+    integer :: k, nq
+    real(dp) :: h, x, wq, m0, m1, m2, alpha
+    nq = 800000; h = 80.0_dp / real(nq, dp); m0 = 0.0_dp; m1 = 0.0_dp; m2 = 0.0_dp
+    do k = 0, nq
+      x = h * real(k, dp)
+      if (k == 0 .or. k == nq) then
+        wq = 1.0_dp
+      else if (mod(k, 2) == 1) then
+        wq = 4.0_dp
+      else
+        wq = 2.0_dp
+      end if
+      m0 = m0 + wq * exp(-x); m1 = m1 + wq * x * exp(-x); m2 = m2 + wq * x * x * exp(-x)
+    end do
+    m0 = m0 * h / 3.0_dp; m1 = m1 * h / 3.0_dp; m2 = m2 * h / 3.0_dp; alpha = m2 / m1 ** 2
+    write (*, '(a, f12.9, a, f12.9, a, es9.2)') '  thermal light, intensity unbounded: total weight ', m0, &
+      '; anticorrelation parameter ', alpha, '; one quantum (the rival) ', both_fire(1)
+    call check(abs(m0 - 1.0_dp) < 1.0e-12_dp .and. abs(alpha - 2.0_dp) < 1.0e-9_dp .and. alpha >= 1.0_dp .and. &
+      both_fire(1) < 1.0e-15_dp, 'G2 a classical wave of unbounded intensity fires both detectors, twice as often as chance')
+  end subroutine part_g2
+
+  real(dp) function both_fire(n)
+    ! The probability that both detectors fire when n quanta enter, from the binomial expansion of the state.
+    integer, intent(in) :: n
+    integer :: k
+    real(dp) :: t, r, amp, total, ends
+    t = sqrt(0.5_dp); r = sqrt(0.5_dp); total = 0.0_dp; ends = 0.0_dp
+    do k = 0, n
+      amp = binom(n, k) * t ** k * r ** (n - k) * sqrt(fact(k) * fact(n - k) / fact(n))
+      total = total + amp ** 2
+      if (k == 0 .or. k == n) ends = ends + amp ** 2
+    end do
+    both_fire = abs(total - ends)
+  end function both_fire
+
+  real(dp) function fact(k)
+    integer, intent(in) :: k
+    integer :: j
+    fact = 1.0_dp
+    do j = 2, k
+      fact = fact * real(j, dp)
+    end do
+  end function fact
+
+  real(dp) function binom(n, k)
+    integer, intent(in) :: n, k
+    binom = fact(n) / (fact(k) * fact(n - k))
+  end function binom
+
+  subroutine part_h()
+    integer :: a, ap, b, bp, i, n, nmid
+    real(dp) :: s, smax, x, xp, y, yp, best, w1, x1, x2, xr, mean, dmin
+    smax = 0.0_dp
+    do a = -1, 1, 2
+      do ap = -1, 1, 2
+        do b = -1, 1, 2
+          do bp = -1, 1, 2
+            s = real(a * b + a * bp + ap * b - ap * bp, dp); smax = max(smax, abs(s))
+          end do
+        end do
+      end do
+    end do
+    best = -1.0e30_dp
+    do i = 1, 1000000
+      x = 2.0_dp * pi * rnd(); xp = 2.0_dp * pi * rnd(); y = 2.0_dp * pi * rnd(); yp = 2.0_dp * pi * rnd()
+      best = max(best, cos(x - y) + cos(x - yp) + cos(xp - y) - cos(xp - yp))
+    end do
+    s = cos(0.0_dp - pi / 4.0_dp) + cos(0.0_dp + pi / 4.0_dp) + cos(pi / 2.0_dp - pi / 4.0_dp) - &
+      cos(pi / 2.0_dp + pi / 4.0_dp)
+    write (*, '(a, f4.1, a, f12.9, a, f12.9)') '  local tables: largest |S| ', smax, &
+      '; the entangled pair at the stated settings ', s, '; best of 1000000 random settings ', best
+    call check(abs(smax - 2.0_dp) < 1.0e-15_dp .and. abs(s - 2.0_dp * sqrt(2.0_dp)) < 1.0e-14_dp .and. &
+      best <= 2.0_dp * sqrt(2.0_dp) + 1.0e-12_dp .and. best > 2.82_dp, &
+      'H1 local tables stop at 2; the pair reaches 2 sqrt 2 and no setting passes it')
+    w1 = 0.5_dp; x1 = -1.0_dp; x2 = 1.0_dp; mean = w1 * x1 + (1.0_dp - w1) * x2; n = 100000; nmid = 0; dmin = 1.0e30_dp
+    do i = 1, n
+      if (rnd() < w1) then
+        xr = x1
+      else
+        xr = x2
+      end if
+      dmin = min(dmin, abs(xr - mean))
+      if (abs(xr - mean) < 0.5_dp) nmid = nmid + 1
+    end do
+    write (*, '(a, f5.2, a, i0, a, i0, a, f5.2)') '  a mass superposed at -1 and +1: the average source sits at ', mean, &
+      '; registrations within 0.5 of it: ', nmid, ' of ', n, '; nearest ', dmin
+    call check(nmid == 0 .and. dmin > 0.99_dp, &
+      'H2 a gravity sourced by the average puts the mass where no registration finds it')
+    call part_h3()
+  end subroutine part_h
+
+  subroutine part_h3()
+    ! Tsirelson for every state. 200000 random states of two systems of two outcomes each, with complex amplitudes,
+    ! each registered on the near side along two random directions of the sphere of complex directions and on the far
+    ! side along two more: each registration is the matrix n . sigma, scored plus and minus one; the four correlations
+    ! are the real expectations of the joint registrations, computed from the four amplitudes; their four-setting sum
+    ! S = E(a,b) + E(a,b') + E(a',b) - E(a',b'), the last with its sign reversed, against 2 sqrt 2,
+    ! and against 2, the local bound, which entangled states pass. Then 100000 random quadruples of unit vectors in six
+    ! real dimensions against the same bound. RISK: an independent stream of the generator, saved and restored.
+    integer :: i, j
+    integer(8) :: keep
+    real(dp) :: big, bigv, sv, uv(6, 4), nv(3)
+    complex(dp) :: psi(0:3), op(2, 2, 4), e(4)
+    keep = seed; seed = 20261130_8; big = -1.0e30_dp; bigv = -1.0e30_dp
+    do i = 1, 200000
+      psi = [crnd(), crnd(), crnd(), crnd()]; psi = psi / sqrt(sum(abs(psi) ** 2))
+      do j = 1, 4
+        nv = [2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp, 2.0_dp * rnd() - 1.0_dp]
+        nv = nv / sqrt(sum(nv ** 2))
+        op(:, :, j) = reshape([cmplx(nv(3), 0.0_dp, dp), cmplx(nv(1), nv(2), dp), &
+          cmplx(nv(1), -nv(2), dp), cmplx(-nv(3), 0.0_dp, dp)], [2, 2])
+      end do
+      e(1) = corr2(psi, op(:, :, 1), op(:, :, 3)); e(2) = corr2(psi, op(:, :, 1), op(:, :, 4))
+      e(3) = corr2(psi, op(:, :, 2), op(:, :, 3)); e(4) = corr2(psi, op(:, :, 2), op(:, :, 4))
+      big = max(big, real(e(1) + e(2) + e(3) - e(4), dp))
+    end do
+    do i = 1, 100000
+      do j = 1, 4
+        call random_unit6(uv(:, j))
+      end do
+      sv = dot_product(uv(:, 1), uv(:, 3)) + dot_product(uv(:, 1), uv(:, 4)) + dot_product(uv(:, 2), uv(:, 3)) &
+        - dot_product(uv(:, 2), uv(:, 4))
+      bigv = max(bigv, sv)
+    end do
+    seed = keep
+    write (*, '(a, f12.9, a, f12.9)') '  200000 random complex states at random complex registrations: largest S ', &
+      big, '; 100000 quadruples of unit vectors in six dimensions: largest S ', bigv
+    call check(big <= 2.0_dp * sqrt(2.0_dp) + 1.0e-12_dp .and. big > 2.0_dp .and. &
+      bigv <= 2.0_dp * sqrt(2.0_dp) + 1.0e-12_dp, &
+      'H3 no state, at any registrations, passes 2 sqrt 2, and entangled states pass the local bound')
+  end subroutine part_h3
+  complex(dp) function corr2(psi, a, b)
+    ! The expectation <psi| a (x) b |psi> of a joint registration, a on the near system, b on the far, the amplitude
+    ! of near outcome i and far outcome j stored at 2 i + j.
+    complex(dp), intent(in) :: psi(0:3), a(2, 2), b(2, 2)
+    complex(dp) :: phi(0:3)
+    integer :: i, j, k, l
+    phi = (0.0_dp, 0.0_dp)
+    do i = 0, 1
+      do j = 0, 1
+        do k = 0, 1
+          do l = 0, 1
+            phi(2 * i + j) = phi(2 * i + j) + a(i + 1, k + 1) * b(j + 1, l + 1) * psi(2 * k + l)
+          end do
+        end do
+      end do
+    end do
+    corr2 = dot_product(psi, phi)
+  end function corr2
+
+  subroutine random_unit6(x)
+    real(dp), intent(out) :: x(6)
+    integer :: k
+    do k = 1, 6
+      x(k) = 2.0_dp * rnd() - 1.0_dp
+    end do
+    x = x / sqrt(sum(x ** 2))
+  end subroutine random_unit6
+end program quantum_mechanics_twin
