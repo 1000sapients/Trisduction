@@ -3,6 +3,24 @@ import Mathlib.Tactic.Abel
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.CharZero.Defs
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 /-! # SPHYS_Quantization_Star_CC.lean · EVERY ALGEBRAIC QUANTIZATION IS A SEAT (26 November 2026, _CC)
 
 RATIONALE. By an algebraic quantization is meant a construction that ends in an algebra of quantities with an
@@ -23,7 +41,7 @@ WHAT IS NOT CLAIMED. No constant is derived: the size of a commutator is not fix
 RISK. A scheme whose quantities do not form a ring with an adjoint (a path integral taken as primitive, a purely
   geometric quantization before any algebra is formed) is outside these statements until it produces one.
 NON-NEGOTIABLE. No axiom declared, no `sorry`. Nothing before the colon of the binding term but the ring itself.
-  Every cone is pinned at the end of the file. -/
+  Every theorem is guarded at the end of the file by the grade of its axioms. -/
 
 set_option autoImplicit false
 
@@ -148,34 +166,18 @@ theorem every_algebraic_quantization_is_a_seat :
 end SPHYS.QuantizationStar
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.QuantizationStar.the_adjoint_keeps_the_real_part' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.the_adjoint_keeps_the_real_part
-/-- info: 'SPHYS.QuantizationStar.the_observables_are_the_atoms' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.the_observables_are_the_atoms
-/-- info: 'SPHYS.QuantizationStar.the_real_part_tells_the_observables_apart' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.the_real_part_tells_the_observables_apart
-/-- info: 'SPHYS.QuantizationStar.quantized_by_the_real_part_iff_observables' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.quantized_by_the_real_part_iff_observables
-/-- info: 'SPHYS.QuantizationStar.the_adjoint_reverses_the_commutator' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.the_adjoint_reverses_the_commutator
-/-- info: 'SPHYS.QuantizationStar.the_real_part_reads_no_commutator' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.the_real_part_reads_no_commutator
-/--
-info: 'SPHYS.QuantizationStar.observables_with_an_observable_commutator_commute' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.observables_with_an_observable_commutator_commute
-/--
-info: 'SPHYS.QuantizationStar.a_commutator_and_its_adjoint_are_two_on_one_registration' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.a_commutator_and_its_adjoint_are_two_on_one_registration
-/--
-info: 'SPHYS.QuantizationStar.no_kept_reading_counts_the_commutator_with_its_adjoint' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.no_kept_reading_counts_the_commutator_with_its_adjoint
-/--
-info: 'SPHYS.QuantizationStar.no_canonical_pair_in_finite_matrices' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.no_canonical_pair_in_finite_matrices
-/-- info: 'SPHYS.QuantizationStar.every_algebraic_quantization_is_a_seat' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationStar.every_algebraic_quantization_is_a_seat
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard none SPHYS.QuantizationStar.the_adjoint_keeps_the_real_part
+#axiom_guard none SPHYS.QuantizationStar.the_observables_are_the_atoms
+#axiom_guard nochoice SPHYS.QuantizationStar.the_real_part_tells_the_observables_apart
+#axiom_guard nochoice SPHYS.QuantizationStar.quantized_by_the_real_part_iff_observables
+#axiom_guard standard SPHYS.QuantizationStar.the_adjoint_reverses_the_commutator
+#axiom_guard standard SPHYS.QuantizationStar.the_real_part_reads_no_commutator
+#axiom_guard standard SPHYS.QuantizationStar.observables_with_an_observable_commutator_commute
+#axiom_guard standard SPHYS.QuantizationStar.a_commutator_and_its_adjoint_are_two_on_one_registration
+#axiom_guard standard SPHYS.QuantizationStar.no_kept_reading_counts_the_commutator_with_its_adjoint
+#axiom_guard standard SPHYS.QuantizationStar.no_canonical_pair_in_finite_matrices
+#axiom_guard standard SPHYS.QuantizationStar.every_algebraic_quantization_is_a_seat

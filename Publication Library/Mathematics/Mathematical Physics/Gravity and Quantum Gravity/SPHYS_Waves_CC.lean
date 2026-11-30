@@ -1,6 +1,6 @@
 /-
 SPHYS_Waves_CC.lean · the plane waves of the linearised law have two polarisations, and both are tensor
-RATIONALE. The paper's third falsifier is a polarisation of gravitational waves that is not tensor. Part II of this
+RATIONALE. A polarisation of gravitational waves that is not tensor would refute the forced law. Part II of this
   file derives the linearised vacuum law for a plane wave from the Ricci curvature of a metric that is flat plus a
   first-order wave; Part III solves it, removes the freedom of coordinates, and finds two amplitudes.
 DESIGN. Flat metric diag(-1, 1, 1, 1); wave vector k = (1, 0, 0, 1), null; amplitude a symmetric array e.
@@ -20,6 +20,24 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.Waves
 
@@ -98,7 +116,7 @@ theorem gi_is_inverse : ∀ i j, ∑ l, W.gm i l * W.gi l j = if i = j then 1 el
   rw [forall4]; refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [forall4] <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     simp [gm, gi, Fin.sum_univ_four, eta]
   all_goals (try ring_nf)
-  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, zero_add, sub_zero, neg_zero])
+  all_goals (try simp only [W.e2, zero_mul, add_zero, sub_zero, neg_zero])
   all_goals (try ring)
 
 /-- THE CHRISTOFFEL SYMBOLS TO FIRST ORDER. -/
@@ -106,9 +124,9 @@ theorem Gam_eq : ∀ k i j, W.Gam k i j
     = W.half * W.eps * W.F1 * eta k * (kDn i * W.e j k + kDn j * W.e i k - kDn k * W.e i j) := by
   rw [forall4]; refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [forall4] <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     rw [forall4] <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp [Gam, gm, gi, Fin.sum_univ_four, eta, kDn, W.D_add, W.D_mul, W.D_sub, W.D_neg, W.D_zero, W.D_one, W.D_eps, W.D_e, W.D_F, W.D_F1, W.D_half]
+    simp [Gam, gm, gi, Fin.sum_univ_four, eta, kDn, W.D_add, W.D_mul, W.D_neg, W.D_zero, W.D_one, W.D_eps, W.D_e, W.D_F]
   all_goals (try ring_nf)
-  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, zero_add, sub_zero, neg_zero])
+  all_goals (try simp only [W.e2, mul_zero, zero_mul, add_zero, sub_zero, neg_zero])
   all_goals (try ring)
 
 /-- The Ricci curvature of the metric, by the coordinate formula. -/
@@ -123,9 +141,9 @@ theorem linearised_ricci : ∀ i j, W.Ric i j = W.half * W.eps * W.F2 * waveLaw 
   have s21 := W.e_symm 2 1; have s31 := W.e_symm 3 1; have s32 := W.e_symm 3 2
   rw [forall4]; refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [forall4] <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     simp only [Ric, W.Gam_eq] <;>
-    simp [waveLaw, v, T, Fin.sum_univ_four, eta, kDn, kUp, s10, s20, s30, s21, s31, s32, W.D_add, W.D_mul, W.D_sub, W.D_neg, W.D_zero, W.D_one, W.D_eps, W.D_e, W.D_F, W.D_F1, W.D_half]
+    simp [waveLaw, v, T, Fin.sum_univ_four, eta, kDn, kUp, s10, s20, s30, s21, s31, s32, W.D_add, W.D_mul, W.D_sub, W.D_neg, W.D_zero, W.D_one, W.D_eps, W.D_e, W.D_F1, W.D_half]
   all_goals (try ring_nf)
-  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, zero_add, sub_zero, neg_zero])
+  all_goals (try simp only [W.e2, mul_zero, zero_mul, add_zero, sub_zero, neg_zero])
   all_goals (try ring)
 end LinWave
 
@@ -193,12 +211,23 @@ theorem the_two_are_physical (a b : K) (x : Fin 4 → K)
 
 end SPHYS.Waves
 
-#print axioms SPHYS.Waves.LinWave.gi_is_inverse
-#print axioms SPHYS.Waves.LinWave.Gam_eq
-#print axioms SPHYS.Waves.LinWave.linearised_ricci
-#print axioms SPHYS.Waves.wave_conditions
-#print axioms SPHYS.Waves.plus_is_wave
-#print axioms SPHYS.Waves.cross_is_wave
-#print axioms SPHYS.Waves.breathing_is_not_a_wave
-#print axioms SPHYS.Waves.two_polarisations
-#print axioms SPHYS.Waves.the_two_are_physical
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard standard SPHYS.Waves.forall4
+#axiom_guard nochoice SPHYS.Waves.LinWave.D_zero
+#axiom_guard nochoice SPHYS.Waves.LinWave.D_one
+#axiom_guard nochoice SPHYS.Waves.LinWave.D_neg
+#axiom_guard nochoice SPHYS.Waves.LinWave.D_sub
+#axiom_guard nochoice SPHYS.Waves.LinWave.e2
+#axiom_guard nochoice SPHYS.Waves.LinWave.e3
+#axiom_guard nochoice SPHYS.Waves.LinWave.e4
+#axiom_guard standard SPHYS.Waves.LinWave.gi_is_inverse
+#axiom_guard standard SPHYS.Waves.LinWave.Gam_eq
+#axiom_guard standard SPHYS.Waves.LinWave.linearised_ricci
+#axiom_guard standard SPHYS.Waves.wave_conditions
+#axiom_guard standard SPHYS.Waves.plus_is_wave
+#axiom_guard standard SPHYS.Waves.cross_is_wave
+#axiom_guard standard SPHYS.Waves.breathing_is_not_a_wave
+#axiom_guard standard SPHYS.Waves.two_polarisations
+#axiom_guard standard SPHYS.Waves.the_two_are_physical

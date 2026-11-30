@@ -1,3 +1,23 @@
+import Lean
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 /-! # SPHYS_Gravity_Count_CC.lean · WHAT GRAVITY COUNTS, AND WHAT NO READING OF ITS KIND CAN (26 November 2026, _CC)
 
   RATIONALE. Edition 4.0.0 proves, on the premise that gravity reads the record, that the weight is even under the
@@ -22,7 +42,8 @@
   RISK. The particle is a model: integer charges and an energy with an integer frequency and an integer rate. A
     charge that is not additive, or a particle map that does not reverse every charge, is outside it.
   NON-NEGOTIABLE. Core Lean, no import, no axiom declared, no `sorry`. No premise is placed before the colon of
-    the binding term. Every cone is pinned at the end of the file, so a change of any cone fails the build. -/
+    the binding term. Every theorem is guarded at the end of the file by the grade of its axioms, so an axiom outside
+    the grade fails the build. -/
 namespace SPHYS.GravityCount
 
 /-! ## PART I · ANY FOLD, ANY READING IT KEEPS -/
@@ -199,42 +220,24 @@ theorem what_gravity_counts :
 end SPHYS.GravityCount
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.GravityCount.a_kept_reading_counts_only_the_line' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.a_kept_reading_counts_only_the_line
-/-- info: 'SPHYS.GravityCount.no_kept_reading_tells_a_pair_apart' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.no_kept_reading_tells_a_pair_apart
-/-- info: 'SPHYS.GravityCount.nothing_computed_from_a_reading_counts_more' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.nothing_computed_from_a_reading_counts_more
-/-- info: 'SPHYS.GravityCount.what_is_computed_from_a_kept_reading_is_kept' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.what_is_computed_from_a_kept_reading_is_kept
-/-- info: 'SPHYS.GravityCount.a_reading_that_counts_a_pair_is_not_kept' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.a_reading_that_counts_a_pair_is_not_kept
-/-- info: 'SPHYS.GravityCount.bar_fixed_iff_neutral' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.GravityCount.bar_fixed_iff_neutral
-/-- info: 'SPHYS.GravityCount.the_weight_is_kept' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.the_weight_is_kept
-/-- info: 'SPHYS.GravityCount.every_kept_reading_counts_only_the_neutral' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.GravityCount.every_kept_reading_counts_only_the_neutral
-/-- info: 'SPHYS.GravityCount.gravity_counts_only_the_neutral' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.GravityCount.gravity_counts_only_the_neutral
-/--
-info: 'SPHYS.GravityCount.nothing_computed_from_the_weight_counts_a_charged_pair' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.GravityCount.nothing_computed_from_the_weight_counts_a_charged_pair
-/--
-info: 'SPHYS.GravityCount.to_count_a_charged_pair_a_reading_must_see_the_particle_map' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.GravityCount.to_count_a_charged_pair_a_reading_must_see_the_particle_map
-/-- info: 'SPHYS.GravityCount.a_reading_of_the_energy_alone_is_kept' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.a_reading_of_the_energy_alone_is_kept
-/-- info: 'SPHYS.GravityCount.a_reading_that_tells_the_pair_apart_reads_a_charge' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.a_reading_that_tells_the_pair_apart_reads_a_charge
-/-- info: 'SPHYS.GravityCount.the_weight_does_not_tell_all_the_neutral_apart' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.the_weight_does_not_tell_all_the_neutral_apart
-/-- info: 'SPHYS.GravityCount.the_charges_tell_a_charged_pair_apart' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.GravityCount.the_charges_tell_a_charged_pair_apart
-/-- info: 'SPHYS.GravityCount.a_charged_pair_is_two_on_one_weight' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.GravityCount.a_charged_pair_is_two_on_one_weight
-/-- info: 'SPHYS.GravityCount.what_gravity_counts' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.GravityCount.what_gravity_counts
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard none SPHYS.GravityCount.a_kept_reading_counts_only_the_line
+#axiom_guard none SPHYS.GravityCount.no_kept_reading_tells_a_pair_apart
+#axiom_guard none SPHYS.GravityCount.nothing_computed_from_a_reading_counts_more
+#axiom_guard none SPHYS.GravityCount.what_is_computed_from_a_kept_reading_is_kept
+#axiom_guard none SPHYS.GravityCount.a_reading_that_counts_a_pair_is_not_kept
+#axiom_guard nochoice SPHYS.GravityCount.bar_fixed_iff_neutral
+#axiom_guard none SPHYS.GravityCount.the_weight_is_kept
+#axiom_guard nochoice SPHYS.GravityCount.every_kept_reading_counts_only_the_neutral
+#axiom_guard nochoice SPHYS.GravityCount.gravity_counts_only_the_neutral
+#axiom_guard nochoice SPHYS.GravityCount.nothing_computed_from_the_weight_counts_a_charged_pair
+#axiom_guard nochoice SPHYS.GravityCount.to_count_a_charged_pair_a_reading_must_see_the_particle_map
+#axiom_guard none SPHYS.GravityCount.a_reading_of_the_energy_alone_is_kept
+#axiom_guard none SPHYS.GravityCount.a_reading_that_tells_the_pair_apart_reads_a_charge
+#axiom_guard none SPHYS.GravityCount.the_weight_does_not_tell_all_the_neutral_apart
+#axiom_guard nochoice SPHYS.GravityCount.the_charges_tell_a_charged_pair_apart
+#axiom_guard none SPHYS.GravityCount.a_charged_pair_is_two_on_one_weight
+#axiom_guard nochoice SPHYS.GravityCount.what_gravity_counts

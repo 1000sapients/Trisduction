@@ -22,6 +22,24 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 namespace SPHYS.Schwarzschild
 
 /-- A coordinate chart: a field of functions with four commuting derivations. -/
@@ -160,8 +178,8 @@ theorem fp3 : S.D 3 (S.D 1 S.f) = 0 := by rw [S.D_comm, S.f3, S.toChart.D_zero]
 theorem ric_00 : S.toChart.Ric S.g 0 0 = S.f * (S.f'' * 2⁻¹ + S.f' * S.r⁻¹) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -175,9 +193,9 @@ theorem ric_00 : S.toChart.Ric S.g 0 0 = S.f * (S.f'' * 2⁻¹ + S.f' * S.r⁻¹
   all_goals (try ring)
 theorem ric_01 : S.toChart.Ric S.g 0 1 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s3, S.f0, S.f2, S.f3, S.fp0]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -191,9 +209,9 @@ theorem ric_01 : S.toChart.Ric S.g 0 1 = 0 := by
   all_goals (try ring)
 theorem ric_02 : S.toChart.Ric S.g 0 2 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s2, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -207,9 +225,9 @@ theorem ric_02 : S.toChart.Ric S.g 0 2 = 0 := by
   all_goals (try ring)
 theorem ric_03 : S.toChart.Ric S.g 0 3 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -223,9 +241,9 @@ theorem ric_03 : S.toChart.Ric S.g 0 3 = 0 := by
   all_goals (try ring)
 theorem ric_10 : S.toChart.Ric S.g 1 0 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s3, S.f0, S.f2, S.f3, S.fp0]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -240,8 +258,8 @@ theorem ric_10 : S.toChart.Ric S.g 1 0 = 0 := by
 theorem ric_11 : S.toChart.Ric S.g 1 1 = -((S.f'' * 2⁻¹ + S.f' * S.r⁻¹) * S.f⁻¹) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r1, S.r2, S.r3, S.s1, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -262,9 +280,9 @@ theorem ric_11 : S.toChart.Ric S.g 1 1 = -((S.f'' * 2⁻¹ + S.f' * S.r⁻¹) * 
     + (-(4⁻¹ * d ^ 2 * e ^ 2) - 2⁻¹ * d * e * a * (r * a) * (1 + (s * b) ^ 2)) * e3
 theorem ric_12 : S.toChart.Ric S.g 1 2 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s1, S.s2, S.s3, S.f0, S.f2, S.f3, S.fp2]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -278,9 +296,9 @@ theorem ric_12 : S.toChart.Ric S.g 1 2 = 0 := by
   all_goals (try ring)
 theorem ric_13 : S.toChart.Ric S.g 1 3 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.f0, S.f2, S.f3, S.fp3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -294,9 +312,9 @@ theorem ric_13 : S.toChart.Ric S.g 1 3 = 0 := by
   all_goals (try ring)
 theorem ric_20 : S.toChart.Ric S.g 2 0 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s2, S.s3, S.c0, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -310,9 +328,9 @@ theorem ric_20 : S.toChart.Ric S.g 2 0 = 0 := by
   all_goals (try ring)
 theorem ric_21 : S.toChart.Ric S.g 2 1 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s1, S.s2, S.s3, S.c1, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -326,9 +344,9 @@ theorem ric_21 : S.toChart.Ric S.g 2 1 = 0 := by
   all_goals (try ring)
 theorem ric_22 : S.toChart.Ric S.g 2 2 = 1 - S.f - S.r * S.f' := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
     S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+    S.r0, S.r1, S.r2, S.r3, S.s1, S.s2, S.s3, S.c2, S.f0, S.f2]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -342,9 +360,9 @@ theorem ric_22 : S.toChart.Ric S.g 2 2 = 1 - S.f - S.r * S.f' := by
   all_goals (try ring)
 theorem ric_23 : S.toChart.Ric S.g 2 3 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -358,9 +376,9 @@ theorem ric_23 : S.toChart.Ric S.g 2 3 = 0 := by
   all_goals (try ring)
 theorem ric_30 : S.toChart.Ric S.g 3 0 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -374,9 +392,9 @@ theorem ric_30 : S.toChart.Ric S.g 3 0 = 0 := by
   all_goals (try ring)
 theorem ric_31 : S.toChart.Ric S.g 3 1 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -390,9 +408,9 @@ theorem ric_31 : S.toChart.Ric S.g 3 1 = 0 := by
   all_goals (try ring)
 theorem ric_32 : S.toChart.Ric S.g 3 2 = 0 := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c3, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -406,9 +424,9 @@ theorem ric_32 : S.toChart.Ric S.g 3 2 = 0 := by
   all_goals (try ring)
 theorem ric_33 : S.toChart.Ric S.g 3 3 = S.s * S.s * (1 - S.f - S.r * S.f') := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
-  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', f'', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
+  simp [Chart.Ric, Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
     S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3, S.fp0, S.fp2, S.fp3]
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c2, S.f0, S.f2, S.f3]
   all_goals generalize S.D 1 (S.D 1 S.f) = dd at *
   all_goals generalize S.D 1 S.f = d at *
   all_goals generalize S.r = r at *
@@ -502,7 +520,7 @@ theorem vacuum_forces_schwarzschild (h : ∀ i j, S.toChart.Ric S.g i j = 0) :
         S.r0, S.r1, S.r2, S.r3, S.f0, S.f2, S.f3]
     linear_combination -e
   · simp only [mass]
-    field_simp
+    field_simp; try ring
 
 /-- AND IT IS A SOLUTION. If f = 1 - 2 m / r with m constant along the radius, the vacuum law holds. -/
 theorem schwarzschild_is_vacuum (m : K) (hm : S.D 1 m = 0) (hf : S.f = 1 - 2 * m / S.r) :
@@ -548,9 +566,9 @@ theorem along_f (v : Fin 4 → K) : S.along v S.f = v 1 * S.f' := by
 theorem fall_0 {v : Fin 4 → K} (hv : S.Geodesic v) : S.along v (v 0) = -(S.f' * S.f⁻¹ * v 0 * v 1) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   rw [hv 0]
-  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3]
+  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero,
+    S.r0, S.s0, S.f0, S.f2, S.f3]
   clear hv
   all_goals (try simp only [f'])
   all_goals generalize S.D 1 S.f = d at *
@@ -568,9 +586,9 @@ theorem fall_1 {v : Fin 4 → K} (hv : S.Geodesic v) : S.along v (v 1)
       + S.r * S.f * (v 2 * v 2) + S.r * S.f * (S.s * S.s) * (v 3 * v 3) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   rw [hv 1]
-  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3]
+  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero,
+    S.r1, S.s1, S.f0, S.f2, S.f3]
   clear hv
   all_goals (try simp only [f'])
   all_goals generalize S.D 1 S.f = d at *
@@ -587,9 +605,9 @@ theorem fall_2 {v : Fin 4 → K} (hv : S.Geodesic v) : S.along v (v 2)
     = -(2 * S.r⁻¹ * (v 1 * v 2)) + S.s * S.c * (v 3 * v 3) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   rw [hv 2]
-  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3]
+  simp [Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero,
+    S.r0, S.r1, S.r2, S.r3, S.s2, S.f2]
   clear hv
   all_goals (try simp only [f'])
   all_goals generalize S.D 1 S.f = d at *
@@ -606,9 +624,9 @@ theorem fall_3 {v : Fin 4 → K} (hv : S.Geodesic v) : S.along v (v 3)
     = -(2 * S.r⁻¹ * (v 1 * v 3)) - 2 * S.c * S.s⁻¹ * (v 2 * v 3) := by
   have hr := S.r_ne; have hs := S.s_ne; have hf := S.f_ne
   rw [hv 3]
-  simp [Chart.Gam, Chart.G, g, f', Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.f0, S.f2, S.f3]
+  simp [Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_mul,
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.f3]
   clear hv
   all_goals (try simp only [f'])
   all_goals generalize S.D 1 S.f = d at *
@@ -724,9 +742,9 @@ theorem orbit_equation {v : Fin 4 → K} (hv : S.Geodesic v) (m : K) (hm : ∀ i
     rw [hf]
     simp [S.toChart.D_sub, S.toChart.D_mul, S.toChart.D_inv, S.toChart.D_one, S.toChart.D_two, hm 1, S.r1]
   have hw : v 2 * v 2 = L * L * (S.r⁻¹ * S.r⁻¹ * (S.r⁻¹ * S.r⁻¹)) - S.s * S.s * (v 3 * v 3) := by
-    rw [hL, angSq]; field_simp
+    rw [hL, angSq]; field_simp; try ring
   refine ⟨?_, ?_⟩
-  · rw [S.along_inv, S.along_r]; field_simp; ring
+  · rw [S.along_inv, S.along_r]; field_simp; try ring
   · rw [S.along_mul, S.along_neg, S.along_inv, hLc, S.fall_1 hv, hfp]
     simp only [speedSq]
     rw [hw]
@@ -773,16 +791,60 @@ theorem free_fall_in_the_vacuum_solution (h : ∀ i j, S.toChart.Ric S.g i j = 0
 end Static
 end SPHYS.Schwarzschild
 
-#print axioms SPHYS.Schwarzschild.Chart.Gam_symm
-#print axioms SPHYS.Schwarzschild.Chart.Gam_metric
-#print axioms SPHYS.Schwarzschild.Static.connection_is_torsion_free_and_metric
-#print axioms SPHYS.Schwarzschild.Static.ric_eq
-#print axioms SPHYS.Schwarzschild.Static.vacuum_iff
-#print axioms SPHYS.Schwarzschild.Static.vacuum_forces_schwarzschild
-#print axioms SPHYS.Schwarzschild.Static.schwarzschild_is_vacuum
-#print axioms SPHYS.Schwarzschild.Static.energy_conserved
-#print axioms SPHYS.Schwarzschild.Static.angSq_conserved
-#print axioms SPHYS.Schwarzschild.Static.speedSq_conserved
-#print axioms SPHYS.Schwarzschild.Static.radial_equation
-#print axioms SPHYS.Schwarzschild.Static.orbit_equation
-#print axioms SPHYS.Schwarzschild.Static.free_fall_in_the_vacuum_solution
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.Schwarzschild.Chart.D_zero
+#axiom_guard nochoice SPHYS.Schwarzschild.Chart.D_one
+#axiom_guard nochoice SPHYS.Schwarzschild.Chart.D_neg
+#axiom_guard nochoice SPHYS.Schwarzschild.Chart.D_sub
+#axiom_guard nochoice SPHYS.Schwarzschild.Chart.D_two
+#axiom_guard standard SPHYS.Schwarzschild.Chart.D_inv
+#axiom_guard standard SPHYS.Schwarzschild.Chart.D_div
+#axiom_guard standard SPHYS.Schwarzschild.Chart.Gam_symm
+#axiom_guard standard SPHYS.Schwarzschild.Chart.Gam_metric
+#axiom_guard standard SPHYS.Schwarzschild.Static.g_ne
+#axiom_guard standard SPHYS.Schwarzschild.Static.connection_is_torsion_free_and_metric
+#axiom_guard nochoice SPHYS.Schwarzschild.Static.fp0
+#axiom_guard nochoice SPHYS.Schwarzschild.Static.fp2
+#axiom_guard nochoice SPHYS.Schwarzschild.Static.fp3
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_00
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_01
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_02
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_03
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_10
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_11
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_12
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_13
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_20
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_21
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_22
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_23
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_30
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_31
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_32
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_33
+#axiom_guard standard SPHYS.Schwarzschild.Static.ric_eq
+#axiom_guard nochoice SPHYS.Schwarzschild.Static.second_of_first
+#axiom_guard standard SPHYS.Schwarzschild.Static.vacuum_iff
+#axiom_guard standard SPHYS.Schwarzschild.Static.vacuum_forces_schwarzschild
+#axiom_guard standard SPHYS.Schwarzschild.Static.schwarzschild_is_vacuum
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_add
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_mul
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_neg
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_sub
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_inv
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_r
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_s
+#axiom_guard standard SPHYS.Schwarzschild.Static.along_f
+#axiom_guard standard SPHYS.Schwarzschild.Static.fall_0
+#axiom_guard standard SPHYS.Schwarzschild.Static.fall_1
+#axiom_guard standard SPHYS.Schwarzschild.Static.fall_2
+#axiom_guard standard SPHYS.Schwarzschild.Static.fall_3
+#axiom_guard standard SPHYS.Schwarzschild.Static.speedSq_eq
+#axiom_guard standard SPHYS.Schwarzschild.Static.energy_conserved
+#axiom_guard standard SPHYS.Schwarzschild.Static.angSq_conserved
+#axiom_guard standard SPHYS.Schwarzschild.Static.speedSq_conserved
+#axiom_guard standard SPHYS.Schwarzschild.Static.radial_equation
+#axiom_guard standard SPHYS.Schwarzschild.Static.orbit_equation
+#axiom_guard standard SPHYS.Schwarzschild.Static.free_fall_in_the_vacuum_solution

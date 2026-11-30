@@ -1,5 +1,6 @@
 /-
-SPHYS_Curvature_CC.lean · The Curvature of the Vacuum Solution, Computed. Lean 4.19.0, Mathlib 4.19.0.
+SPHYS_Curvature_CC.lean · The Curvature of the Vacuum Solution, Computed.
+Lean 4.19.0 with Mathlib 4.19.0, and Lean 4.33.1 with Mathlib 0df444a3.
 RATIONALE. The Schwarzschild kernel computes the Ricci curvature of the static spherical form and stops there. The Ricci
   curvature of the vacuum solution is zero, so it cannot say whether any place of the solution is singular. This file
   computes the whole curvature tensor of the same form from the same Christoffel symbols, all 256 components, and
@@ -30,6 +31,24 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Real.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.Curvature
 
@@ -261,9 +280,9 @@ theorem one_term_of_the_contraction (a b c d : Fin 4) :
       = if a = b then 0
         else S.kap a b ^ 2 * ((if c = a ∧ d = b then 1 else 0) + (if d = a ∧ c = b then 1 else 0)) := by
   have key1 : ∀ x y k : K, x ≠ 0 → y ≠ 0 → (x * (k * y)) ^ 2 * x⁻¹ * y⁻¹ * x⁻¹ * y⁻¹ = k ^ 2 := by
-    intro x y k hx hy; field_simp; ring
+    intro x y k hx hy; field_simp; try ring
   have key2 : ∀ x y k : K, x ≠ 0 → y ≠ 0 → (x * (k * y)) ^ 2 * x⁻¹ * y⁻¹ * y⁻¹ * x⁻¹ = k ^ 2 := by
-    intro x y k hx hy; field_simp; ring
+    intro x y k hx hy; field_simp; try ring
   by_cases hab : a = b
   · simp [riemTable, hab]
   · by_cases h1 : c = a ∧ d = b
@@ -330,97 +349,44 @@ theorem the_invariant_grows_past_every_bound (m : ℝ) (hm : m ≠ 0) (B : ℝ) 
 end SPHYS.Curvature
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.Curvature.Chart.D_zero' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_zero
-/-- info: 'SPHYS.Curvature.Chart.D_one' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_one
-/-- info: 'SPHYS.Curvature.Chart.D_neg' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_neg
-/-- info: 'SPHYS.Curvature.Chart.D_sub' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_sub
-/-- info: 'SPHYS.Curvature.Chart.D_two' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_two
-/-- info: 'SPHYS.Curvature.Chart.D_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_inv
-/-- info: 'SPHYS.Curvature.Chart.D_div' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.D_div
-/-- info: 'SPHYS.Curvature.Chart.Gam_symm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.Gam_symm
-/-- info: 'SPHYS.Curvature.Chart.Gam_metric' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Chart.Gam_metric
-/-- info: 'SPHYS.Curvature.Static.g_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.g_ne
-/--
-info: 'SPHYS.Curvature.Static.connection_is_torsion_free_and_metric' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.connection_is_torsion_free_and_metric
-/-- info: 'SPHYS.Curvature.Static.fp0' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.fp0
-/-- info: 'SPHYS.Curvature.Static.fp2' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.fp2
-/-- info: 'SPHYS.Curvature.Static.fp3' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.fp3
-/--
-info: 'SPHYS.Curvature.Static.the_ricci_curvature_is_the_contraction' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.the_ricci_curvature_is_the_contraction
-/-- info: 'SPHYS.Curvature.Static.riem_00' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_00
-/-- info: 'SPHYS.Curvature.Static.riem_01' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_01
-/-- info: 'SPHYS.Curvature.Static.riem_02' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_02
-/-- info: 'SPHYS.Curvature.Static.riem_03' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_03
-/-- info: 'SPHYS.Curvature.Static.riem_10' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_10
-/-- info: 'SPHYS.Curvature.Static.riem_11' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_11
-/-- info: 'SPHYS.Curvature.Static.riem_12' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_12
-/-- info: 'SPHYS.Curvature.Static.riem_13' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_13
-/-- info: 'SPHYS.Curvature.Static.riem_20' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_20
-/-- info: 'SPHYS.Curvature.Static.riem_21' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_21
-/-- info: 'SPHYS.Curvature.Static.riem_22' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_22
-/-- info: 'SPHYS.Curvature.Static.riem_23' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_23
-/-- info: 'SPHYS.Curvature.Static.riem_30' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_30
-/-- info: 'SPHYS.Curvature.Static.riem_31' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_31
-/-- info: 'SPHYS.Curvature.Static.riem_32' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_32
-/-- info: 'SPHYS.Curvature.Static.riem_33' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.riem_33
-/--
-info: 'SPHYS.Curvature.Static.the_curvature_is_the_table' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.the_curvature_is_the_table
-/--
-info: 'SPHYS.Curvature.Static.one_term_of_the_contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.one_term_of_the_contraction
-/--
-info: 'SPHYS.Curvature.Static.the_invariant_of_the_curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.the_invariant_of_the_curvature
-/--
-info: 'SPHYS.Curvature.Static.the_invariant_of_the_vacuum_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.the_invariant_of_the_vacuum_solution
-/--
-info: 'SPHYS.Curvature.Static.the_invariant_at_the_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.Static.the_invariant_at_the_horizon
-/--
-info: 'SPHYS.Curvature.the_invariant_grows_past_every_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Curvature.the_invariant_grows_past_every_bound
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.Curvature.Chart.D_zero
+#axiom_guard nochoice SPHYS.Curvature.Chart.D_one
+#axiom_guard nochoice SPHYS.Curvature.Chart.D_neg
+#axiom_guard nochoice SPHYS.Curvature.Chart.D_sub
+#axiom_guard nochoice SPHYS.Curvature.Chart.D_two
+#axiom_guard standard SPHYS.Curvature.Chart.D_inv
+#axiom_guard standard SPHYS.Curvature.Chart.D_div
+#axiom_guard standard SPHYS.Curvature.Chart.Gam_symm
+#axiom_guard standard SPHYS.Curvature.Chart.Gam_metric
+#axiom_guard standard SPHYS.Curvature.Static.g_ne
+#axiom_guard standard SPHYS.Curvature.Static.connection_is_torsion_free_and_metric
+#axiom_guard nochoice SPHYS.Curvature.Static.fp0
+#axiom_guard nochoice SPHYS.Curvature.Static.fp2
+#axiom_guard nochoice SPHYS.Curvature.Static.fp3
+#axiom_guard standard SPHYS.Curvature.Static.the_ricci_curvature_is_the_contraction
+#axiom_guard standard SPHYS.Curvature.Static.riem_00
+#axiom_guard standard SPHYS.Curvature.Static.riem_01
+#axiom_guard standard SPHYS.Curvature.Static.riem_02
+#axiom_guard standard SPHYS.Curvature.Static.riem_03
+#axiom_guard standard SPHYS.Curvature.Static.riem_10
+#axiom_guard standard SPHYS.Curvature.Static.riem_11
+#axiom_guard standard SPHYS.Curvature.Static.riem_12
+#axiom_guard standard SPHYS.Curvature.Static.riem_13
+#axiom_guard standard SPHYS.Curvature.Static.riem_20
+#axiom_guard standard SPHYS.Curvature.Static.riem_21
+#axiom_guard standard SPHYS.Curvature.Static.riem_22
+#axiom_guard standard SPHYS.Curvature.Static.riem_23
+#axiom_guard standard SPHYS.Curvature.Static.riem_30
+#axiom_guard standard SPHYS.Curvature.Static.riem_31
+#axiom_guard standard SPHYS.Curvature.Static.riem_32
+#axiom_guard standard SPHYS.Curvature.Static.riem_33
+#axiom_guard standard SPHYS.Curvature.Static.the_curvature_is_the_table
+#axiom_guard standard SPHYS.Curvature.Static.one_term_of_the_contraction
+#axiom_guard standard SPHYS.Curvature.Static.the_invariant_of_the_curvature
+#axiom_guard standard SPHYS.Curvature.Static.the_invariant_of_the_vacuum_solution
+#axiom_guard standard SPHYS.Curvature.Static.the_invariant_at_the_horizon
+#axiom_guard standard SPHYS.Curvature.the_invariant_grows_past_every_bound

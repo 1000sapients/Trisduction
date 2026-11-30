@@ -23,6 +23,24 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 namespace SPHYS.Birkhoff
 
 /-- A coordinate chart: a field of functions with four commuting derivations. -/
@@ -166,9 +184,9 @@ theorem B10 : S.D 1 (S.D 0 S.B) = S.D 0 (S.D 1 S.B) := S.D_comm 1 0 S.B
 theorem ric_01 : S.toChart.Ric S.g 0 1 = S.D 0 S.B * S.r⁻¹ * S.B⁻¹ := by
   have hr := S.r_ne; have hs := S.s_ne; have hA := S.A_ne; have hB := S.B_ne
   simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.A2, S.A3, S.B2, S.B3,
-    S.A20, S.A21, S.A30, S.A31, S.B20, S.B21, S.B30, S.B31, S.A10, S.B10]
+    S.toChart.D_neg, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s3, S.A2, S.A3, S.B2, S.B3,
+    S.A10, S.B10]
   generalize S.D 0 (S.D 0 S.A) = Att at *
   generalize S.D 0 (S.D 1 S.A) = Atr at *
   generalize S.D 1 (S.D 1 S.A) = Arr at *
@@ -201,8 +219,8 @@ theorem ric_22 : S.toChart.Ric S.g 2 2 = 1 - S.B⁻¹ - S.r * 2⁻¹ * S.B⁻¹ 
   have hr := S.r_ne; have hs := S.s_ne; have hA := S.A_ne; have hB := S.B_ne
   simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
     S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.A2, S.A3, S.B2, S.B3,
-    S.A20, S.A21, S.A30, S.A31, S.B20, S.B21, S.B30, S.B31, S.A10, S.B10]
+    S.r0, S.r1, S.r2, S.r3, S.s1, S.s2, S.s3, S.c2, S.A2, S.B2,
+    ]
   generalize S.D 0 (S.D 0 S.A) = Att at *
   generalize S.D 0 (S.D 1 S.A) = Atr at *
   generalize S.D 1 (S.D 1 S.A) = Arr at *
@@ -234,9 +252,9 @@ theorem ric_22 : S.toChart.Ric S.g 2 2 = 1 - S.B⁻¹ - S.r * 2⁻¹ * S.B⁻¹ 
 theorem ric_sum : S.B * S.toChart.Ric S.g 0 0 + S.A * S.toChart.Ric S.g 1 1 = (S.D 1 S.A * S.B + S.A * S.D 1 S.B) * S.r⁻¹ * S.B⁻¹ := by
   have hr := S.r_ne; have hs := S.s_ne; have hA := S.A_ne; have hB := S.B_ne
   simp [Chart.Ric, Chart.Gam, Chart.G, g, Fin.sum_univ_four, S.toChart.D_add, S.toChart.D_mul,
-    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_one, S.toChart.D_two,
-    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s2, S.s3, S.c0, S.c1, S.c2, S.c3, S.A2, S.A3, S.B2, S.B3,
-    S.A20, S.A21, S.A30, S.A31, S.B20, S.B21, S.B30, S.B31, S.A10, S.B10]
+    S.toChart.D_neg, S.toChart.D_sub, S.toChart.D_inv, S.toChart.D_zero, S.toChart.D_two,
+    S.r0, S.r1, S.r2, S.r3, S.s0, S.s1, S.s3, S.A2, S.A3, S.B2, S.B3,
+    ]
   generalize S.D 0 (S.D 0 S.A) = Att at *
   generalize S.D 0 (S.D 1 S.A) = Atr at *
   generalize S.D 1 (S.D 1 S.A) = Arr at *
@@ -320,10 +338,31 @@ theorem birkhoff (h : ∀ i j, S.toChart.Ric S.g i j = 0) :
 end Sph
 end SPHYS.Birkhoff
 
-#print axioms SPHYS.Birkhoff.Chart.Gam_symm
-#print axioms SPHYS.Birkhoff.Chart.Gam_metric
-#print axioms SPHYS.Birkhoff.Sph.connection_is_torsion_free_and_metric
-#print axioms SPHYS.Birkhoff.Sph.ric_01
-#print axioms SPHYS.Birkhoff.Sph.ric_22
-#print axioms SPHYS.Birkhoff.Sph.ric_sum
-#print axioms SPHYS.Birkhoff.Sph.birkhoff
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.Birkhoff.Chart.D_zero
+#axiom_guard nochoice SPHYS.Birkhoff.Chart.D_one
+#axiom_guard nochoice SPHYS.Birkhoff.Chart.D_neg
+#axiom_guard nochoice SPHYS.Birkhoff.Chart.D_sub
+#axiom_guard nochoice SPHYS.Birkhoff.Chart.D_two
+#axiom_guard standard SPHYS.Birkhoff.Chart.D_inv
+#axiom_guard standard SPHYS.Birkhoff.Chart.D_div
+#axiom_guard standard SPHYS.Birkhoff.Chart.Gam_symm
+#axiom_guard standard SPHYS.Birkhoff.Chart.Gam_metric
+#axiom_guard standard SPHYS.Birkhoff.Sph.g_ne
+#axiom_guard standard SPHYS.Birkhoff.Sph.connection_is_torsion_free_and_metric
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.A20
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.A21
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.A30
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.A31
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.B20
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.B21
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.B30
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.B31
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.A10
+#axiom_guard nochoice SPHYS.Birkhoff.Sph.B10
+#axiom_guard standard SPHYS.Birkhoff.Sph.ric_01
+#axiom_guard standard SPHYS.Birkhoff.Sph.ric_22
+#axiom_guard standard SPHYS.Birkhoff.Sph.ric_sum
+#axiom_guard standard SPHYS.Birkhoff.Sph.birkhoff

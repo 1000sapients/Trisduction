@@ -20,6 +20,24 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 namespace SPHYS.WeakField
 
 theorem forall4 (P : Fin 4 → Prop) : (∀ m, P m) ↔ P 0 ∧ P 1 ∧ P 2 ∧ P 3 := by
@@ -104,9 +122,9 @@ set_option maxHeartbeats 4000000
 /-- The inverse is the inverse, to first order. -/
 theorem gi_is_inverse : ∀ i j, ∑ l, W.gm i l * W.gi l j = if i = j then 1 else 0 := by
   rw [forall4]; refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [forall4] <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp [gm, gi, h, Fin.sum_univ_four, eta]
+    simp [gm, gi, h, eta]
   all_goals (try ring_nf)
-  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, zero_add, sub_zero, neg_zero])
+  all_goals (try simp only [W.e2, zero_mul, sub_zero])
   all_goals (try ring)
 
 /-- THE CURVATURE OF THE STATIC WEAK FIELD, DERIVED. To first order the Ricci curvature is half * eps times ricLin:
@@ -119,7 +137,7 @@ theorem static_ricci : ∀ i j, W.Ric i j = W.half * W.eps * W.ricLin i j := by
     simp [Ric, Gam, gm, gi, h, ricLin, lap, Fin.sum_univ_four, eta, c21, c31, c32, d21, d31, d32, W.D_add, W.D_mul,
       W.D_sub, W.D_neg, W.D_zero, W.D_one, W.D_eps, W.D_half, W.u_static, W.w_static, W.u0, W.w0]
   all_goals (try ring_nf)
-  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, zero_add, sub_zero, neg_zero])
+  all_goals (try simp only [W.e2, W.e3, W.e4, mul_zero, zero_mul, add_zero, sub_zero])
   all_goals (try ring)
 
 /-- NEWTON'S EQUATION IS THE TIME READING. If the time component of the first-order curvature equals a reading q,
@@ -166,7 +184,20 @@ theorem space_potential_equals_time_potential (q : R)
 end Weak
 end SPHYS.WeakField
 
-#print axioms SPHYS.WeakField.Weak.gi_is_inverse
-#print axioms SPHYS.WeakField.Weak.static_ricci
-#print axioms SPHYS.WeakField.Weak.newton_from_the_time_reading
-#print axioms SPHYS.WeakField.Weak.space_potential_equals_time_potential
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard standard SPHYS.WeakField.forall4
+#axiom_guard nochoice SPHYS.WeakField.Weak.D_zero
+#axiom_guard nochoice SPHYS.WeakField.Weak.D_one
+#axiom_guard nochoice SPHYS.WeakField.Weak.D_neg
+#axiom_guard nochoice SPHYS.WeakField.Weak.D_sub
+#axiom_guard nochoice SPHYS.WeakField.Weak.e2
+#axiom_guard nochoice SPHYS.WeakField.Weak.e3
+#axiom_guard nochoice SPHYS.WeakField.Weak.e4
+#axiom_guard nochoice SPHYS.WeakField.Weak.u0
+#axiom_guard nochoice SPHYS.WeakField.Weak.w0
+#axiom_guard standard SPHYS.WeakField.Weak.gi_is_inverse
+#axiom_guard standard SPHYS.WeakField.Weak.static_ricci
+#axiom_guard nochoice SPHYS.WeakField.Weak.newton_from_the_time_reading
+#axiom_guard standard SPHYS.WeakField.Weak.space_potential_equals_time_potential

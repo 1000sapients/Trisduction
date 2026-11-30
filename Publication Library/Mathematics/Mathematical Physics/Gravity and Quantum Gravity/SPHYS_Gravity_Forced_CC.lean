@@ -1,5 +1,6 @@
 /-
-  SPHYS_Gravity_Forced_CC.lean · Conservation forces Einstein's law, on real curvature · Lean 4.19.0, Mathlib v4.19.0.
+  SPHYS_Gravity_Forced_CC.lean · Conservation forces Einstein's law, on real curvature.
+  Lean 4.19.0 with Mathlib 4.19.0, and Lean 4.33.1 with Mathlib 0df444a3.
 
   RATIONALE. The first engine of this name's paper carried the Bianchi identity as a field of a structure of three
   integers, and its reading of gravity was defined so as to have the properties it then "proved". A reader objected
@@ -60,7 +61,7 @@
         standard dictionary and is not formalised.
 
   NON-NEGOTIABLE. No axiom is declared. No headline theorem closes by `rfl`, by its own hypothesis, or over a
-  structure that holds its conclusion as a field. The kernel line of each headline theorem is printed at the end.
+  structure that holds its conclusion as a field. Every theorem is guarded at the end by the grade of its axioms.
 -/
 import Mathlib.RingTheory.Derivation.Lie
 import Mathlib.Algebra.Lie.Basic
@@ -72,6 +73,24 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.NormNum
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.Geometry
 
@@ -979,7 +998,7 @@ instance : LieRing V :=
       apply V.ext <;> simp only [vbr_fst, vbr_snd, V.zero_fst, V.zero_snd] <;> ring
     leibniz_lie := fun x y z => by
       apply V.ext <;>
-        simp only [vbr_fst, vbr_snd, V.add_fst, V.add_snd, map_add, map_sub, derivative_mul, derivative_X] <;>
+        simp only [vbr_fst, vbr_snd, V.add_fst, V.add_snd, map_sub, derivative_mul, derivative_X] <;>
         ring }
 
 theorem lie_eq (p q : V) : ⁅p, q⁆ = vbr p q := rfl
@@ -1045,7 +1064,7 @@ theorem model_curv (p q r : V) :
   unfold curv
   rw [model_nabla, model_nabla, model_nabla, model_nabla, model_nabla, lie_eq]
   apply V.ext <;>
-    simp only [vnab_fst, vnab_snd, vbr_fst, vbr_snd, V.sub_fst, V.sub_snd, map_add, map_sub, map_neg,
+    simp only [vnab_fst, vnab_snd, vbr_fst, vbr_snd, V.sub_fst, V.sub_snd, map_add, map_sub,
       derivative_mul, derivative_X] <;>
     ring
 
@@ -1057,17 +1076,24 @@ def modelFrame : Frame model Bool where
   e := fun i => if i then e₂ else e₁
   pos := fun _ => true
   ortho := fun i j => by
-    cases i <;> cases j <;> simp [model_g, e₁, e₂, sgn]
+    cases i <;> cases j <;> simp [model, e₁, e₂, sgn]
+  -- Each component is written out and checked by definitional unfolding, then by `ring`: the two toolchains
+  -- simplify the projections of this type synonym differently, and `show` reads neither's simp set.
   complete := fun p => by
     rw [Fintype.sum_bool]
-    apply V.ext <;> simp [model_g, e₁, e₂, sgn, V.add_fst, V.add_snd, V.smul_fst, V.smul_snd]
+    apply V.ext
+    · show p.1 = (1 * (p.1 * 0 + p.2 * 1)) * 0 + (1 * (p.1 * 1 + p.2 * 0)) * 1
+      ring
+    · show p.2 = (1 * (p.1 * 0 + p.2 * 1)) * 1 + (1 * (p.1 * 1 + p.2 * 0)) * 0
+      ring
 
 /-- THE SCALAR CURVATURE OF THE MODEL is −2(1 + x²). -/
 theorem model_scal : Scal model modelFrame = -2 * (1 + X ^ 2) := by
   unfold Scal Ric Rm
-  simp only [Fintype.sum_bool, Frame.eps, modelFrame, sgn, model_curv, model_g, e₁, e₂, if_true]
+  simp only [Fintype.sum_bool, Frame.eps, modelFrame, sgn, model_curv, e₁, e₂, if_true]
+  simp only [model]
   simp
-  ring
+  try ring
 
 /-- IT IS NOT CONSTANT: the first field of the frame differentiates it to −4x, which is not zero. -/
 theorem model_dScal_ne : model.act e₁ (Scal model modelFrame) ≠ 0 := by
@@ -1091,7 +1117,7 @@ theorem const_natCast (n : ℕ) : Const G (n : A) := by
 /-- Every integer is a constant of every geometry. -/
 theorem const_intCast (n : ℤ) : Const G (n : A) := by
   cases n with
-  | ofNat k => rw [Int.ofNat_eq_coe, Int.cast_natCast]; exact const_natCast G k
+  | ofNat k => simpa using const_natCast G k
   | negSucc k => rw [Int.cast_negSucc]; exact const_neg G (const_natCast G (k + 1))
 
 end Capstone
@@ -1170,7 +1196,7 @@ instance : LieRing W :=
         V.zero_snd] <;> ring
     leibniz_lie := fun x y z => by
       apply W.ext <;>
-        simp only [wbr_fst, wbr_c, wbr_d, vbr_fst, vbr_snd, W.add_fst, W.add_snd, V.add_fst, V.add_snd, map_add,
+        simp only [wbr_fst, wbr_c, wbr_d, vbr_fst, vbr_snd, W.add_fst, W.add_snd, V.add_fst, V.add_snd,
           map_sub, derivative_mul, derivative_X] <;>
         ring }
 
@@ -1246,8 +1272,8 @@ theorem model4_curv (p q r : W) :
   unfold curv
   rw [model4_nabla, model4_nabla, model4_nabla, model4_nabla, model4_nabla, lie_eq4]
   apply W.ext <;>
-    simp only [wnab_fst, wnab_c, wnab_d, wbr_fst, wbr_c, wbr_d, vnab_fst, vnab_snd, vbr_fst, vbr_snd, W.sub_fst,
-      W.sub_snd, V.sub_fst, V.sub_snd, map_add, map_sub, map_neg, derivative_mul, derivative_X] <;>
+    simp only [wnab_fst, wnab_c, wnab_d, wbr_fst, vnab_fst, vnab_snd, vbr_fst, vbr_snd, W.sub_fst,
+      W.sub_snd, V.sub_fst, V.sub_snd, map_add, map_sub, derivative_mul, derivative_X] <;>
     ring
 
 /-- The orthonormal frame: three fields of square plus one and one of square minus one. -/
@@ -1261,12 +1287,30 @@ def model4Frame : Frame model4 (Bool × Bool) where
   pos := fun i => !(i.1 && i.2)
   ortho := fun i j => by
     rcases i with ⟨_ | _, _ | _⟩ <;> rcases j with ⟨_ | _, _ | _⟩ <;>
-      simp [model4_g, f₁, f₂, f₃, f₀, sgn]
+      simp [model4, f₁, f₂, f₃, f₀, sgn]
   complete := fun p => by
     rw [Fintype.sum_prod_type, Fintype.sum_bool, Fintype.sum_bool, Fintype.sum_bool]
-    apply W.ext <;>
-      simp [model4_g, f₁, f₂, f₃, f₀, sgn, W.add_fst, W.add_snd, W.smul_fst, W.smul_snd, V.add_fst, V.add_snd,
-        V.smul_fst, V.smul_snd]
+    apply W.ext
+    · show p.1.1 = ((-1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 1)) * 0
+          + (1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 1 - p.2.2 * 0)) * 0)
+        + ((1 * (p.1.1 * 0 + p.1.2 * 1 + p.2.1 * 0 - p.2.2 * 0)) * 0
+          + (1 * (p.1.1 * 1 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 0)) * 1)
+      ring
+    · show p.1.2 = ((-1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 1)) * 0
+          + (1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 1 - p.2.2 * 0)) * 0)
+        + ((1 * (p.1.1 * 0 + p.1.2 * 1 + p.2.1 * 0 - p.2.2 * 0)) * 1
+          + (1 * (p.1.1 * 1 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 0)) * 0)
+      ring
+    · show p.2.1 = ((-1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 1)) * 0
+          + (1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 1 - p.2.2 * 0)) * 1)
+        + ((1 * (p.1.1 * 0 + p.1.2 * 1 + p.2.1 * 0 - p.2.2 * 0)) * 0
+          + (1 * (p.1.1 * 1 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 0)) * 0)
+      ring
+    · show p.2.2 = ((-1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 1)) * 1
+          + (1 * (p.1.1 * 0 + p.1.2 * 0 + p.2.1 * 1 - p.2.2 * 0)) * 0)
+        + ((1 * (p.1.1 * 0 + p.1.2 * 1 + p.2.1 * 0 - p.2.2 * 0)) * 0
+          + (1 * (p.1.1 * 1 + p.1.2 * 0 + p.2.1 * 0 - p.2.2 * 0)) * 0)
+      ring
 
 /-- It has four dimensions. -/
 theorem model4_card : Fintype.card (Bool × Bool) = 4 := rfl
@@ -1277,10 +1321,11 @@ theorem model4_one_time : (Finset.univ.filter (fun i => model4Frame.pos i = fals
 /-- ITS SCALAR CURVATURE is −2(1 + x²). -/
 theorem model4_scal : Scal model4 model4Frame = -2 * (1 + X ^ 2) := by
   unfold Scal Ric Rm
-  simp only [Fintype.sum_prod_type, Fintype.sum_bool, Frame.eps, model4Frame, sgn, model4_curv, model4_g,
+  simp only [Fintype.sum_prod_type, Fintype.sum_bool, Frame.eps, model4Frame, sgn, model4_curv,
     f₁, f₂, f₃, f₀]
+  simp only [model4]
   simp
-  ring
+  try ring
 
 /-- IT IS NOT CONSTANT. -/
 theorem model4_dScal_ne : model4.act f₁ (Scal model4 model4Frame) ≠ 0 := by
@@ -1601,59 +1646,155 @@ end RecordReading
 
 end SPHYS.Geometry
 
-#print axioms SPHYS.Geometry.first_bianchi
-#print axioms SPHYS.Geometry.second_bianchi
-#print axioms SPHYS.Geometry.halfBracket_curv
-#print axioms SPHYS.Geometry.curv_smul_left
-#print axioms SPHYS.Geometry.curv_smul_mid
-#print axioms SPHYS.Geometry.curv_smul_right
-#print axioms SPHYS.Geometry.Rm_antisymm34
-#print axioms SPHYS.Geometry.second_bianchi_Rm
-#print axioms SPHYS.Geometry.trace_commute
-#print axioms SPHYS.Geometry.contracted_bianchi
-#print axioms SPHYS.Geometry.twice_div_law
-#print axioms SPHYS.Geometry.conservation_forces_the_ratio
-#print axioms SPHYS.Geometry.the_forced_law_is_conserved
-#print axioms SPHYS.Geometry.einstein_law_is_conserved
-#print axioms SPHYS.Geometry.model_curv
-#print axioms SPHYS.Geometry.model_scal
-#print axioms SPHYS.Geometry.model_dScal_ne
-#print axioms SPHYS.Geometry.conservation_on_every_geometry_forces_the_ratio
-#print axioms SPHYS.Geometry.the_forced_ratio_is_conserved_on_every_geometry
-#print axioms SPHYS.Geometry.model4_scal
-#print axioms SPHYS.Geometry.conservation_on_every_spacetime_of_four_dimensions_forces_the_ratio
-#print axioms SPHYS.Geometry.einstein_forced
-#print axioms SPHYS.Geometry.einsteinPremises
-#print axioms SPHYS.Geometry.einstein_satisfies_conservation
-#print axioms SPHYS.Geometry.pair_symm
-#print axioms SPHYS.Geometry.Ric_symm
-#print axioms SPHYS.Geometry.contract_13
-#print axioms SPHYS.Geometry.contract_23
-#print axioms SPHYS.Geometry.contract_24
-#print axioms SPHYS.Geometry.contract_34
-#print axioms SPHYS.Geometry.full_contract_13_24
-#print axioms SPHYS.Geometry.div_T2
-#print axioms SPHYS.Geometry.field_equation_conserves_the_source
-#print axioms SPHYS.Geometry.conservation_is_the_field_equation
-#print axioms SPHYS.Geometry.law_sourced_by_a_field_is_conserved
-#print axioms SPHYS.Geometry.parseval
-#print axioms SPHYS.Geometry.trace_reversal
-#print axioms SPHYS.Geometry.active_density
-#print axioms SPHYS.Geometry.space_reading
-#print axioms SPHYS.Geometry.active_density_in_four
-#print axioms SPHYS.Geometry.space_reads_what_time_reads_iff
-#print axioms SPHYS.Geometry.weight_of_matter_at_rest
-#print axioms SPHYS.Geometry.every_reading_of_the_record_is_blind_to_charge
-#print axioms SPHYS.Geometry.every_reading_of_the_record_is_blind_to_composition
-#print axioms SPHYS.Geometry.no_reading_of_the_record_returns_the_charge
-#print axioms SPHYS.Geometry.Premises.antimatter_weighs_as_matter
-#print axioms SPHYS.Geometry.Premises.weight_is_blind_to_composition
-#print axioms SPHYS.Geometry.Premises.weight_is_not_the_charge
-#print axioms SPHYS.Geometry.Hess_symm
-#print axioms SPHYS.Geometry.Rm_antisymm12
-#print axioms SPHYS.Geometry.contract_12
-#print axioms SPHYS.Geometry.model4_card
-#print axioms SPHYS.Geometry.model4_one_time
-#print axioms SPHYS.Geometry.model4_dScal_ne
-#print axioms SPHYS.Geometry.einsteinPremises_coupling
-#print axioms SPHYS.Geometry.noTwoTorsion_poly
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.Geometry.curv_antisymm
+#axiom_guard standard SPHYS.Geometry.curv_sub_mid
+#axiom_guard standard SPHYS.Geometry.first_bianchi
+#axiom_guard standard SPHYS.Geometry.second_bianchi
+#axiom_guard standard SPHYS.Geometry.halfBracket_apply
+#axiom_guard standard SPHYS.Geometry.halfBracket_curv
+#axiom_guard standard SPHYS.Geometry.first_bianchi_of_vector_fields
+#axiom_guard standard SPHYS.Geometry.second_bianchi_of_vector_fields
+#axiom_guard nochoice SPHYS.Geometry.act_zero
+#axiom_guard nochoice SPHYS.Geometry.act_one
+#axiom_guard nochoice SPHYS.Geometry.act_neg
+#axiom_guard nochoice SPHYS.Geometry.act_sub
+#axiom_guard nochoice SPHYS.Geometry.g_neg_left
+#axiom_guard nochoice SPHYS.Geometry.g_zero_left
+#axiom_guard nochoice SPHYS.Geometry.g_sub_left
+#axiom_guard nochoice SPHYS.Geometry.g_add_right
+#axiom_guard nochoice SPHYS.Geometry.g_smul_right
+#axiom_guard nochoice SPHYS.Geometry.smul_bracket
+#axiom_guard nochoice SPHYS.Geometry.curv_add_left
+#axiom_guard nochoice SPHYS.Geometry.curv_add_mid
+#axiom_guard nochoice SPHYS.Geometry.curv_add_right
+#axiom_guard standard SPHYS.Geometry.curv_smul_left
+#axiom_guard standard SPHYS.Geometry.curv_smul_mid
+#axiom_guard nochoice SPHYS.Geometry.curv_smul_right
+#axiom_guard nochoice SPHYS.Geometry.Rm_antisymm12
+#axiom_guard nochoice SPHYS.Geometry.Rm_antisymm34
+#axiom_guard nochoice SPHYS.Geometry.dRm_eq
+#axiom_guard standard SPHYS.Geometry.second_bianchi_Rm
+#axiom_guard standard SPHYS.Geometry.act_eps
+#axiom_guard standard SPHYS.Geometry.act_eps_mul
+#axiom_guard standard SPHYS.Geometry.act_sum
+#axiom_guard standard SPHYS.Geometry.IsBilin.sum_left
+#axiom_guard standard SPHYS.Geometry.IsBilin.sum_right
+#axiom_guard standard SPHYS.Geometry.frame_turn_antisymm
+#axiom_guard standard SPHYS.Geometry.trace_commute
+#axiom_guard standard SPHYS.Geometry.Rm_bilin_outer
+#axiom_guard standard SPHYS.Geometry.Ric_bilin
+#axiom_guard standard SPHYS.Geometry.dRic_eq
+#axiom_guard standard SPHYS.Geometry.dScal_eq
+#axiom_guard nochoice SPHYS.Geometry.dRm_antisymm12
+#axiom_guard nochoice SPHYS.Geometry.dRm_antisymm34
+#axiom_guard standard SPHYS.Geometry.contracted_bianchi
+#axiom_guard standard SPHYS.Geometry.Rm_bianchi
+#axiom_guard standard SPHYS.Geometry.two_pair_symm
+#axiom_guard standard SPHYS.Geometry.pair_symm
+#axiom_guard standard SPHYS.Geometry.Ric_symm
+#axiom_guard standard SPHYS.Geometry.contract_12
+#axiom_guard standard SPHYS.Geometry.contract_34
+#axiom_guard standard SPHYS.Geometry.contract_14
+#axiom_guard standard SPHYS.Geometry.contract_13
+#axiom_guard standard SPHYS.Geometry.contract_24
+#axiom_guard standard SPHYS.Geometry.contract_23
+#axiom_guard standard SPHYS.Geometry.full_contract_14_23
+#axiom_guard standard SPHYS.Geometry.full_contract_13_24
+#axiom_guard standard SPHYS.Geometry.full_contract_12_34
+#axiom_guard nochoice SPHYS.Geometry.const_one
+#axiom_guard nochoice SPHYS.Geometry.const_add
+#axiom_guard nochoice SPHYS.Geometry.const_neg
+#axiom_guard standard SPHYS.Geometry.act_sum_field
+#axiom_guard standard SPHYS.Geometry.act_in_frame
+#axiom_guard standard SPHYS.Geometry.dLaw_eq
+#axiom_guard standard SPHYS.Geometry.twice_div_law
+#axiom_guard standard SPHYS.Geometry.conservation_forces_the_ratio
+#axiom_guard standard SPHYS.Geometry.the_forced_law_is_conserved
+#axiom_guard standard SPHYS.Geometry.einstein_law_is_conserved
+#axiom_guard nochoice SPHYS.Geometry.act_two
+#axiom_guard nochoice SPHYS.Geometry.Hess_symm
+#axiom_guard nochoice SPHYS.Geometry.dphi_bilin
+#axiom_guard standard SPHYS.Geometry.dT2_eq
+#axiom_guard standard SPHYS.Geometry.act_Nrm
+#axiom_guard standard SPHYS.Geometry.div_T2
+#axiom_guard standard SPHYS.Geometry.field_equation_conserves_the_source
+#axiom_guard standard SPHYS.Geometry.conservation_is_the_field_equation
+#axiom_guard standard SPHYS.Geometry.law_sourced_by_a_field_is_conserved
+#axiom_guard standard SPHYS.Geometry.V.ext
+#axiom_guard standard SPHYS.Geometry.V.add_fst
+#axiom_guard standard SPHYS.Geometry.V.add_snd
+#axiom_guard standard SPHYS.Geometry.V.sub_fst
+#axiom_guard standard SPHYS.Geometry.V.sub_snd
+#axiom_guard standard SPHYS.Geometry.V.zero_fst
+#axiom_guard standard SPHYS.Geometry.V.zero_snd
+#axiom_guard standard SPHYS.Geometry.V.smul_fst
+#axiom_guard standard SPHYS.Geometry.V.smul_snd
+#axiom_guard standard SPHYS.Geometry.vbr_fst
+#axiom_guard standard SPHYS.Geometry.vbr_snd
+#axiom_guard standard SPHYS.Geometry.lie_eq
+#axiom_guard standard SPHYS.Geometry.vnab_fst
+#axiom_guard standard SPHYS.Geometry.vnab_snd
+#axiom_guard standard SPHYS.Geometry.vnabla_apply
+#axiom_guard standard SPHYS.Geometry.model_act
+#axiom_guard standard SPHYS.Geometry.model_g
+#axiom_guard standard SPHYS.Geometry.model_nabla
+#axiom_guard standard SPHYS.Geometry.model_curv
+#axiom_guard standard SPHYS.Geometry.model_scal
+#axiom_guard standard SPHYS.Geometry.model_dScal_ne
+#axiom_guard nochoice SPHYS.Geometry.const_natCast
+#axiom_guard nochoice SPHYS.Geometry.const_intCast
+#axiom_guard standard SPHYS.Geometry.conservation_on_every_geometry_forces_the_ratio
+#axiom_guard standard SPHYS.Geometry.the_forced_ratio_is_conserved_on_every_geometry
+#axiom_guard standard SPHYS.Geometry.W.ext
+#axiom_guard standard SPHYS.Geometry.W.add_fst
+#axiom_guard standard SPHYS.Geometry.W.add_snd
+#axiom_guard standard SPHYS.Geometry.W.sub_fst
+#axiom_guard standard SPHYS.Geometry.W.sub_snd
+#axiom_guard standard SPHYS.Geometry.W.zero_fst
+#axiom_guard standard SPHYS.Geometry.W.zero_snd
+#axiom_guard standard SPHYS.Geometry.W.smul_fst
+#axiom_guard standard SPHYS.Geometry.W.smul_snd
+#axiom_guard standard SPHYS.Geometry.wbr_fst
+#axiom_guard standard SPHYS.Geometry.wbr_c
+#axiom_guard standard SPHYS.Geometry.wbr_d
+#axiom_guard standard SPHYS.Geometry.lie_eq4
+#axiom_guard standard SPHYS.Geometry.wnab_fst
+#axiom_guard standard SPHYS.Geometry.wnab_c
+#axiom_guard standard SPHYS.Geometry.wnab_d
+#axiom_guard standard SPHYS.Geometry.wnabla_apply
+#axiom_guard standard SPHYS.Geometry.model4_act
+#axiom_guard standard SPHYS.Geometry.model4_g
+#axiom_guard standard SPHYS.Geometry.model4_nabla
+#axiom_guard standard SPHYS.Geometry.model4_curv
+#axiom_guard standard SPHYS.Geometry.model4_card
+#axiom_guard standard SPHYS.Geometry.model4_one_time
+#axiom_guard standard SPHYS.Geometry.model4_scal
+#axiom_guard standard SPHYS.Geometry.model4_dScal_ne
+#axiom_guard standard SPHYS.Geometry.noTwoTorsion_poly
+#axiom_guard standard SPHYS.Geometry.conservation_on_every_spacetime_of_four_dimensions_forces_the_ratio
+#axiom_guard nochoice SPHYS.Geometry.seat_of_bar
+#axiom_guard none SPHYS.Geometry.reg_fold
+#axiom_guard standard SPHYS.Geometry.einstein_forced
+#axiom_guard standard SPHYS.Geometry.einstein_satisfies_conservation
+#axiom_guard standard SPHYS.Geometry.einsteinPremises_coupling
+#axiom_guard standard SPHYS.Geometry.eps_sq
+#axiom_guard nochoice SPHYS.Geometry.g_bilin
+#axiom_guard standard SPHYS.Geometry.parseval
+#axiom_guard standard SPHYS.Geometry.frame_trace_g
+#axiom_guard standard SPHYS.Geometry.trace_Einstein2
+#axiom_guard standard SPHYS.Geometry.trace_reversal
+#axiom_guard standard SPHYS.Geometry.tr_fluid
+#axiom_guard standard SPHYS.Geometry.active_density
+#axiom_guard standard SPHYS.Geometry.space_reading
+#axiom_guard standard SPHYS.Geometry.active_density_in_four
+#axiom_guard standard SPHYS.Geometry.space_reads_what_time_reads_iff
+#axiom_guard standard SPHYS.Geometry.weight_of_matter_at_rest
+#axiom_guard nochoice SPHYS.Geometry.every_reading_of_the_record_is_blind_to_charge
+#axiom_guard none SPHYS.Geometry.every_reading_of_the_record_is_blind_to_composition
+#axiom_guard nochoice SPHYS.Geometry.no_reading_of_the_record_returns_the_charge
+#axiom_guard standard SPHYS.Geometry.Premises.antimatter_weighs_as_matter
+#axiom_guard standard SPHYS.Geometry.Premises.weight_is_blind_to_composition
+#axiom_guard standard SPHYS.Geometry.Premises.weight_is_not_the_charge

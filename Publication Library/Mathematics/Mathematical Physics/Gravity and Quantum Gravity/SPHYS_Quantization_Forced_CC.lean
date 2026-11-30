@@ -4,6 +4,24 @@ import Mathlib.Data.Finset.Image
 import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.Common
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 /-! # GENERALIZED QUANTIZATION, FORCED · SPHYS_Quantization_Forced_CC.lean (edition 1.0.0, 26 November 2026)
 
 RATIONALE. A seat is a set with a fold, an involution, and a registration the fold keeps. A configuration on a seat
@@ -24,7 +42,7 @@ RISK. Parts VI and VII use a model of a particle with four additive charges and 
   rate, all integers. A charge the model does not carry (a flavour) is outside it.
 
 NON-NEGOTIABLE. No theorem takes a count, a discreteness or a bit as a premise. No axiom is declared and no proof
-  is deferred. Every cone is pinned at the end of the file. -/
+  is deferred. Every theorem is guarded at the end of the file by the grade of its axioms. -/
 
 set_option autoImplicit false
 namespace SPHYS.Quantization
@@ -74,7 +92,7 @@ theorem the_existents_are_atoms (S : X → Prop) (form : Folded σ S) (witness :
 /-- THE COUNT IS THE COUNT OF REGISTRATIONS. A witnessed configuration has as many registrations as existents. -/
 theorem the_count_is_the_count_of_registrations (S : X → Prop) (witness : Witnessed σ S) :
     (σ.reg '' {a | S a}).ncard = {a | S a}.ncard :=
-  Set.ncard_image_of_injOn ((quantized_iff_witnessed σ S).mpr witness)
+  by rw [Set.ncard_def, Set.ncard_def, ((quantized_iff_witnessed σ S).mpr witness).encard_image]
 
 /-- THE COUNT, ON A FINITE LIST. Finitely many existents of a witnessed configuration have that many
     registrations: n existents, n registrations, for every whole number n. -/
@@ -340,75 +358,36 @@ theorem generalized_quantization :
 end SPHYS.Quantization
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.Quantization.quantized_iff_witnessed' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.quantized_iff_witnessed
-/-- info: 'SPHYS.Quantization.the_triaxial_theorem' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.the_triaxial_theorem
-/-- info: 'SPHYS.Quantization.the_existents_are_atoms' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.the_existents_are_atoms
-/--
-info: 'SPHYS.Quantization.the_count_is_the_count_of_registrations' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.the_count_is_the_count_of_registrations
-/--
-info: 'SPHYS.Quantization.finitely_many_existents_have_that_many_registrations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.finitely_many_existents_have_that_many_registrations
-/-- info: 'SPHYS.Quantization.off_the_line_an_existent_is_two' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.off_the_line_an_existent_is_two
-/--
-info: 'SPHYS.Quantization.the_orbit_has_one_registration' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.the_orbit_has_one_registration
-/--
-info: 'SPHYS.Quantization.on_the_line_the_orbit_is_one_point' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.on_the_line_the_orbit_is_one_point
-/--
-info: 'SPHYS.Quantization.off_the_line_the_orbit_is_two_points' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.off_the_line_the_orbit_is_two_points
-/-- info: 'SPHYS.Quantization.whole_or_by_halves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.whole_or_by_halves
-/-- info: 'SPHYS.Quantization.quantized_iff_on_the_line' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.quantized_iff_on_the_line
-/-- info: 'SPHYS.Quantization.one_existent_off_the_line_ends_the_count' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.one_existent_off_the_line_ends_the_count
-/-- info: 'SPHYS.Quantization.on_a_vacant_seat_a_witnessed_existent_stands_alone' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.on_a_vacant_seat_a_witnessed_existent_stands_alone
-/-- info: 'SPHYS.Quantization.on_a_vacant_seat_form_and_count_exclude' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.on_a_vacant_seat_form_and_count_exclude
-/-- info: 'SPHYS.Quantization.recording_is_one_step' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.recording_is_one_step
-/-- info: 'SPHYS.Quantization.self_recorded_iff_on_the_line' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.self_recorded_iff_on_the_line
-/-- info: 'SPHYS.Quantization.bar_involutive' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Quantization.bar_involutive
-/-- info: 'SPHYS.Quantization.bar_fixed_iff_neutral' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.bar_fixed_iff_neutral
-/-- info: 'SPHYS.Quantization.gravity_counts_the_neutral' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.gravity_counts_the_neutral
-/-- info: 'SPHYS.Quantization.a_charged_particle_is_two_on_one_reading' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.a_charged_particle_is_two_on_one_reading
-/--
-info: 'SPHYS.Quantization.matter_with_antimatter_is_not_counted_by_gravity' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Quantization.matter_with_antimatter_is_not_counted_by_gravity
-/-- info: 'SPHYS.Quantization.gravity_does_not_tell_all_the_neutral_apart' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.gravity_does_not_tell_all_the_neutral_apart
-/-- info: 'SPHYS.Quantization.the_charges_are_not_a_registration' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Quantization.the_charges_are_not_a_registration
-/-- info: 'SPHYS.Quantization.tmirror_involutive' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Quantization.tmirror_involutive
-/-- info: 'SPHYS.Quantization.tmirror_fixed_iff_stationary' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.tmirror_fixed_iff_stationary
-/-- info: 'SPHYS.Quantization.the_level_tells_the_stationary_apart' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.the_level_tells_the_stationary_apart
-/-- info: 'SPHYS.Quantization.the_levels_are_the_stationary' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.the_levels_are_the_stationary
-/-- info: 'SPHYS.Quantization.a_decaying_mode_is_two_on_one_level' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.a_decaying_mode_is_two_on_one_level
-/-- info: 'SPHYS.Quantization.generalized_quantization' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Quantization.generalized_quantization
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard none SPHYS.Quantization.quantized_iff_witnessed
+#axiom_guard none SPHYS.Quantization.the_triaxial_theorem
+#axiom_guard none SPHYS.Quantization.the_existents_are_atoms
+#axiom_guard standard SPHYS.Quantization.the_count_is_the_count_of_registrations
+#axiom_guard standard SPHYS.Quantization.finitely_many_existents_have_that_many_registrations
+#axiom_guard none SPHYS.Quantization.off_the_line_an_existent_is_two
+#axiom_guard standard SPHYS.Quantization.the_orbit_has_one_registration
+#axiom_guard standard SPHYS.Quantization.on_the_line_the_orbit_is_one_point
+#axiom_guard standard SPHYS.Quantization.off_the_line_the_orbit_is_two_points
+#axiom_guard standard SPHYS.Quantization.whole_or_by_halves
+#axiom_guard none SPHYS.Quantization.quantized_iff_on_the_line
+#axiom_guard none SPHYS.Quantization.one_existent_off_the_line_ends_the_count
+#axiom_guard none SPHYS.Quantization.on_a_vacant_seat_a_witnessed_existent_stands_alone
+#axiom_guard none SPHYS.Quantization.on_a_vacant_seat_form_and_count_exclude
+#axiom_guard nochoice SPHYS.Quantization.recording_is_one_step
+#axiom_guard nochoice SPHYS.Quantization.self_recorded_iff_on_the_line
+#axiom_guard nochoice SPHYS.Quantization.bar_involutive
+#axiom_guard nochoice SPHYS.Quantization.bar_fixed_iff_neutral
+#axiom_guard nochoice SPHYS.Quantization.gravity_counts_the_neutral
+#axiom_guard nochoice SPHYS.Quantization.a_charged_particle_is_two_on_one_reading
+#axiom_guard nochoice SPHYS.Quantization.matter_with_antimatter_is_not_counted_by_gravity
+#axiom_guard none SPHYS.Quantization.gravity_does_not_tell_all_the_neutral_apart
+#axiom_guard none SPHYS.Quantization.the_charges_are_not_a_registration
+#axiom_guard nochoice SPHYS.Quantization.tmirror_involutive
+#axiom_guard nochoice SPHYS.Quantization.tmirror_fixed_iff_stationary
+#axiom_guard nochoice SPHYS.Quantization.the_level_tells_the_stationary_apart
+#axiom_guard nochoice SPHYS.Quantization.the_levels_are_the_stationary
+#axiom_guard nochoice SPHYS.Quantization.a_decaying_mode_is_two_on_one_level
+#axiom_guard standard SPHYS.Quantization.generalized_quantization

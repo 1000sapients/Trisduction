@@ -1,6 +1,6 @@
 /-
   SPHYS_Record_CC.lean · The record and the canonical pair.
-  Lean 4.19.0 with Mathlib 4.19.0. No axiom declared, no open proof.
+  Lean 4.19.0 with Mathlib 4.19.0, and Lean 4.33.1 with Mathlib 0df444a3. No axiom declared, no open proof.
 
   RATIONALE. The file settles one question: can a reading of the record be a member of a canonical pair. A seat is any
   type `S`. A reading is a function on the seat with values in a ring whose multiplication commutes. The quantities are
@@ -31,11 +31,22 @@
   square of the amplitude returns the ground state once. Part XI: a sum over histories of two steps is the product of
   the steps. Part XII: a reading with invertible values is undone by a reading and loses no state, and a reading whose
   complex values have size one keeps the size of a state at every point.
+  From edition 2.0.0, the postulate of gravity. Part XIII: no reading has a partner for any nonzero multiple of the
+  identity; the quantities of a field read off a registered record commute; on every space of states, through any map
+  that keeps sums and products, no two of them have a commutator that is a nonzero operator, a partner of one is no
+  quantity of the field, and the field has no ladder. Part XIV: two bodies read from their registered sources give a
+  product reading with no twist and phases that split; read configuration by configuration, as edition 1.0.0 read
+  them, the phases of two split masses do not split; a source spread over a superposition sits where no registration
+  finds the mass. Part XV: the criterion of a registration. Part XVI: the fingerprints of the source rule. Part XVII:
+  its costs, bounded, and the momentum of the sources kept between registrations. Part XVIII: the capstone.
 
   RISK. Part II is stated for the space of ALL readings of the seat, where the reading of one registered point exists; the
   proof evaluates on that reading. On a space of readings that leaves it out, Part III shows a pair. The file does not say
-  which space the states of a field of nature form, and it does not say that gravity is a reading of the record: that is
-  a premise of the paper, printed there. Part IV speaks of the functions of a geometry, the readings of its points. It
+  which space the states of a field of nature form, and it does not say that gravity is sourced by registered matter:
+  that is the postulate of the paper, printed there. Parts XIII to XVIII take as given what the postulate gives, that
+  every quantity of the field is a function of the registered record and that each body sources gravity from one
+  registered point; Parts XIV to XVII carry theorems of the companion paper on quantum mechanics, proved again here so
+  that the file stands alone. Part IV speaks of the functions of a geometry, the readings of its points. It
   does not speak of the readings of the states of a field, which Parts I to III treat. A geometry whose metric is
   symmetric only up to an adjoint is outside Part IV, and the first witness there shows that door is open. Part VI
   closes it for every geometry whose fields are a module over its functions, whatever its metric. A geometry whose
@@ -43,7 +54,8 @@
   commute with every function, and a frame that resolves the fields by the metric makes the metric scalar. A geometry
   with no frame of fields, or with no fields, is outside the file.
 
-  NON-NEGOTIABLES. No axiom is declared. No hypothesis states its conclusion. Every theorem prints its kernel line below.
+  NON-NEGOTIABLES. No axiom is declared. No hypothesis states its conclusion. Every theorem is guarded below by the grade
+  of its axioms.
 
   SUMMARY RULE. The sentences of this header are summaries. Each theorem states its own conditions, and where a summary
   and a statement differ the statement governs.
@@ -52,7 +64,11 @@ import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Module.Pi
 import Mathlib.Tactic.Ring
-import Mathlib.Data.Matrix.Notation
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -60,6 +76,24 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.NormNum
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Analysis.Complex.Basic
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.Record
 variable {S L K : Type*} [CommRing K]
@@ -390,9 +424,9 @@ a commutator of two matrices. So by the theorem above, functions with values in 
 differentiated by no field that is a module over them. -/
 theorem in_the_two_by_two_matrices_the_commutators_reach_one {R : Type*} [CommRing R] :
     ∃ c f a : Matrix (Fin 2) (Fin 2) R, c * (f * a - a * f) = 1 := by
-  refine ⟨!![1, 0; 0, -1], !![0, 1; 0, 0], !![0, 0; 1, 0], ?_⟩
+  refine ⟨Matrix.of ![![1, 0], ![0, -1]], Matrix.of ![![0, 1], ![0, 0]], Matrix.of ![![0, 0], ![1, 0]], ?_⟩
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 
 /-! ## Part IX. A source in two places: what a reading does to a state that is no single point. -/
 
@@ -567,174 +601,553 @@ theorem where_single_points_are_read_no_field_differentiates (D : (S → K) → 
 
 end SPHYS.Record
 
+namespace SPHYS.Record
+
+/-! ## Part XIII. The postulate of gravity: the field of the record holds no commutator, on any space of states. -/
+
+/-
+  RATIONALE. Edition 1 barred a canonical partner from a reading of the record among ALL the linear maps of the states,
+    and so needed that every reading acts on every state, which fails on the square-integrable functions of a
+    continuous coordinate. Canonical quantization of a field asks for less and for something else: a canonical pair
+    among the field's own quantities, the field and its conjugate. Under the postulate of gravity every quantity of the
+    field is a function of the registered record, the source points and their registered motions, so the quantities
+    of the field are a commutative ring, and a map into the operators of any space of states that keeps sums and
+    products sends them to operators that commute. No condition on the space of states enters.
+  DESIGN. The record is any type `Rec`; the quantities of the field are the functions `Rec → A`, `A` a commutative
+    ring; a space of states is represented by any ring `E` of its operators and any ring map `ρ` into it.
+  RISK. That every quantity of the field is a function of the record is the postulate's content, read in the text; the
+    theorems prove what follows once it is granted. A partner that is not a quantity of the field, the momentum of a
+    test body on the square-integrable functions of its coordinate, is not barred, and Part III shows one.
+-/
+
+/-- NO READING HAS A PARTNER AT ANY NONZERO CONSTANT. Part II bars commutator one; canonical quantization asks for
+`iħ` times the identity. On a seat that is not empty, with values in any commutative ring, no linear map of the
+readings has commutator `c • 1`, `c ≠ 0`, with a reading, in either order. -/
+theorem no_reading_has_a_partner_at_any_nonzero_constant {S K : Type*} [CommRing K] [Nonempty S] (f : S → K)
+    (P : Module.End K (S → K)) (c : K) (hc : c ≠ 0) :
+    P * quantity f - quantity f * P ≠ c • 1 ∧ quantity f * P - P * quantity f ≠ c • 1 := by
+  classical
+  obtain ⟨x⟩ := ‹Nonempty S›
+  constructor
+  · intro h
+    have h1 := congrArg (fun T : Module.End K (S → K) => T (Pi.single x (1 : K) : S → K) x) h
+    simp only [LinearMap.sub_apply, Module.End.mul_apply, LinearMap.smul_apply, Module.End.one_apply,
+      Pi.sub_apply, quantity_apply, a_reading_keeps_the_reading_of_a_point, map_smul, Pi.smul_apply, smul_eq_mul,
+      sub_self, Pi.single_eq_same, mul_one] at h1
+    exact hc h1.symm
+  · intro h
+    have h1 := congrArg (fun T : Module.End K (S → K) => T (Pi.single x (1 : K) : S → K) x) h
+    simp only [LinearMap.sub_apply, Module.End.mul_apply, LinearMap.smul_apply, Module.End.one_apply,
+      Pi.sub_apply, quantity_apply, a_reading_keeps_the_reading_of_a_point, map_smul, Pi.smul_apply, smul_eq_mul,
+      sub_self, Pi.single_eq_same, mul_one] at h1
+    exact hc h1.symm
+
+section FieldOfTheRecord
+variable {Rec A E : Type*} [CommRing A] [Ring E]
+
+/-- THE QUANTITIES OF A FIELD READ OFF THE RECORD COMMUTE. Under the postulate of gravity each quantity of the field,
+its value at a point, its rate there and every curvature computed from them, is a function of the registered record
+`Rec`, with values in a commutative ring `A`. Any two of them commute. -/
+theorem the_quantities_of_a_field_read_off_the_record_commute (F G : Rec → A) : F * G = G * F := mul_comm F G
+
+/-- NO TWO QUANTITIES OF THE FIELD ARE CANONICAL. On a record that is not empty, no two quantities of the field have
+for commutator the constant `c`, for any `c ≠ 0`. -/
+theorem no_two_quantities_of_the_field_are_canonical [Nonempty Rec] (F G : Rec → A) (c : A) (hc : c ≠ 0) :
+    F * G - G * F ≠ fun _ => c := by
+  intro h
+  obtain ⟨r⟩ := ‹Nonempty Rec›
+  have e := congrFun h r
+  simp only [Pi.sub_apply, Pi.mul_apply] at e
+  rw [mul_comm, sub_self] at e
+  exact hc e.symm
+
+/-- ON EVERY SPACE OF STATES THE FIELD OF THE RECORD HOLDS NO COMMUTATOR. Let the quantities of the field act on any
+space of states, finite or not, the square-integrable functions of a continuous coordinate among them, through any map
+`ρ` into the operators `E` of that space that keeps sums and products. Then no two of them have for commutator any
+operator `c ≠ 0`, `iħ` times the identity among them. No single point need be read: the bar is on the field's own
+quantities, not on every operator of the states. -/
+theorem on_every_space_of_states_the_field_of_the_record_holds_no_commutator (ρ : (Rec → A) →+* E)
+    (F G : Rec → A) (c : E) (hc : c ≠ 0) : ρ F * ρ G - ρ G * ρ F ≠ c := by
+  rw [← map_mul, ← map_mul, mul_comm F G, sub_self]
+  exact fun h => hc h.symm
+
+/-- THE CANONICAL PARTNER OF A QUANTITY OF THE FIELD IS NO QUANTITY OF THE FIELD. If an operator `Q` of the states has
+commutator `c ≠ 0` with a quantity of the field, in either order, then `Q` is the image of no quantity of the field.
+The partner the textbooks give the potential of gravity, the momentum of a test body, is a quantity of matter. -/
+theorem a_canonical_partner_of_the_field_is_no_quantity_of_the_field (ρ : (Rec → A) →+* E) (F : Rec → A) (Q c : E)
+    (hc : c ≠ 0) (h : Q * ρ F - ρ F * Q = c ∨ ρ F * Q - Q * ρ F = c) : ∀ G : Rec → A, Q ≠ ρ G := by
+  rintro G rfl
+  rcases h with h | h
+  · exact on_every_space_of_states_the_field_of_the_record_holds_no_commutator ρ G F c hc h
+  · exact on_every_space_of_states_the_field_of_the_record_holds_no_commutator ρ F G c hc h
+
+/-- THE FIELD OF THE RECORD HAS NO LADDER. A free field has quanta when steps that raise and lower a count are a
+canonical pair (Section 20.8 of the paper). On any space of states that is not zero, no two quantities of the field are
+such steps. So the gravitational wave, whose amplitude and steps would be quantities of the field, has no quanta. -/
+theorem the_field_of_the_record_has_no_ladder [Nontrivial E] (ρ : (Rec → A) →+* E) (F G : Rec → A) :
+    ρ F * ρ G - ρ G * ρ F ≠ 1 :=
+  on_every_space_of_states_the_field_of_the_record_holds_no_commutator ρ F G 1 one_ne_zero
+
+end FieldOfTheRecord
+
+/-! ## Part XIV. Under the postulate two bodies stay a product; read configuration by configuration they would not. -/
+
+/-- THE REGISTERED SOURCES GIVE A PRODUCT READING. Under the postulate body one's configurations sit at the places
+`x₁ i` and body two's at `x₂ j`, and each body sources gravity from one registered point, `s₁` and `s₂`. The reading of
+the pair takes, at each pair of configurations, body one's value from body two's source point and body two's from body
+one's: `φ (x₁ i) s₂ * φ (x₂ j) s₁`. It is a product of a reading of each body, so it sends a product of states to a
+product of states. -/
+theorem the_registered_sources_give_a_product_reading {S T E K : Type*} [CommRing K] (x₁ : S → E) (x₂ : T → E)
+    (s₁ s₂ : E) (φ : E → E → K) (ψ : S → K) (χ : T → K) :
+    quantity (fun p : S × T => φ (x₁ p.1) s₂ * φ (x₂ p.2) s₁) (fun p => ψ p.1 * χ p.2)
+      = fun p => (φ (x₁ p.1) s₂ * ψ p.1) * (φ (x₂ p.2) s₁ * χ p.2) :=
+  a_product_of_readings_of_the_parts_keeps_a_product (fun i => φ (x₁ i) s₂) ψ (fun j => φ (x₂ j) s₁) χ
+
+/-- THE REGISTERED SOURCES ENTANGLE NOTHING. On two configurations of each body, the reading of the pair under the
+postulate has no twist: `u(0,0) u(1,1) − u(0,1) u(1,0) = 0`. The hypothesis of
+`a_reading_of_the_joint_record_that_does_not_factor_entangles` fails for it, at every place of the sources and for
+every field `φ`, Newton's potential and its phase among them. -/
+theorem the_registered_sources_entangle_nothing {E K : Type*} [CommRing K] (x₁ x₂ : Bool → E) (s₁ s₂ : E)
+    (φ : E → E → K) :
+    (φ (x₁ false) s₂ * φ (x₂ false) s₁) * (φ (x₁ true) s₂ * φ (x₂ true) s₁)
+      - (φ (x₁ false) s₂ * φ (x₂ true) s₁) * (φ (x₁ true) s₂ * φ (x₂ false) s₁) = 0 := by
+  ring
+
+/-- THE PHASES FROM THE SOURCES SPLIT. Under the postulate the phase of each pair of configurations is body one's phase
+from body two's source plus body two's from body one's, `α i + β j`, and the four phases have no twist. -/
+theorem the_phases_from_the_sources_split (α β : Bool → ℝ) :
+    (α false + β false) + (α true + β true) - ((α false + β true) + (α true + β false)) = 0 := by
+  ring
+
+/-- The inverse distance bends: for `0 < Δ < d`, twice `1/d` is less than `1/(d − Δ) + 1/(d + Δ)`. Carried from the
+record on quantum mechanics, where each separation of the source rule from the mean field and from quantized gravity
+rests on it. -/
+theorem the_inverse_distance_bends (d Δ : ℝ) (h0 : 0 < Δ) (h1 : Δ < d) :
+    2 / d < 1 / (d - Δ) + 1 / (d + Δ) := by
+  have ha : 0 < d - Δ := by linarith
+  have hb : 0 < d + Δ := by linarith
+  have hd : 0 < d := by linarith
+  have key : 1 / (d - Δ) + 1 / (d + Δ) - 2 / d = 2 * Δ ^ 2 / ((d - Δ) * (d + Δ) * d) := by
+    field_simp
+    ring
+  have : 0 < 2 * Δ ^ 2 / ((d - Δ) * (d + Δ) * d) := by positivity
+  linarith
+
+/-- READ CONFIGURATION BY CONFIGURATION, THE PHASES DO NOT SPLIT. Edition 1 read gravity as giving each configuration
+of an unregistered superposition the phase `K/r` of its own distance, as quantized gravity does. Mass one's branches
+sit at `∓h`, mass two's at `d ∓ h`: the pairs at distance `d` gather `2K/d`, the crossed pairs
+`K/(d − 2h) + K/(d + 2h)`, and the two differ, so the amplitudes take a twist and the masses entangle. That reading is
+withdrawn; the postulate's phases split. -/
+theorem the_quantized_phases_do_not_split (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    K / d + K / d ≠ K / (d - 2 * h) + K / (d + 2 * h) := by
+  have hc := the_inverse_distance_bends d (2 * h) (by linarith) h1
+  intro hE
+  have e1 : K / d + K / d = K * (2 / d) := by ring
+  have e2 : K / (d - 2 * h) + K / (d + 2 * h) = K * (1 / (d - 2 * h) + 1 / (d + 2 * h)) := by ring
+  rw [e1, e2] at hE
+  have := mul_lt_mul_of_pos_left hc hK
+  linarith
+
+/-- A gravity sourced by the average of a superposed mass puts the source where no registration ever finds the mass.
+Carried from the record on quantum mechanics: the reason the postulate excludes a source spread over a superposition. -/
+theorem the_average_source_is_where_no_registration_finds_the_mass (w₁ w₂ x₁ x₂ : ℝ) (h₁ : 0 < w₁)
+    (h₂ : 0 < w₂) (hw : w₁ + w₂ = 1) (hx : x₁ ≠ x₂) :
+    w₁ * x₁ + w₂ * x₂ ≠ x₁ ∧ w₁ * x₁ + w₂ * x₂ ≠ x₂ := by
+  constructor
+  · intro h
+    have e : w₂ * (x₂ - x₁) = 0 := by linear_combination h - x₁ * hw
+    rcases mul_eq_zero.mp e with e' | e'
+    · linarith
+    · exact hx (by linarith)
+  · intro h
+    have e : w₁ * (x₁ - x₂) = 0 := by linear_combination h - x₂ * hw
+    rcases mul_eq_zero.mp e with e' | e'
+    · linarith
+    · exact hx (by linarith)
+
+/-! ## Part XV. The criterion of a registration, carried from the record on quantum mechanics. -/
+
+/-- The bits a record holds: a record of `n` outcomes whose copies are perpendicular holds `log₂ n` bits. -/
+noncomputable def bitsHeld (n : ℕ) : ℝ := Real.log n / Real.log 2
+
+/-- Perpendicular copies: the reservoir's copies of outcomes `i` and `j` overlap by one when `i = j` and by zero
+otherwise. -/
+def perpendicularCopies {R : Type*} [CommRing R] {n : ℕ} (g : Fin n → Fin n → R) : Prop :=
+  ∀ i j, g i j = if i = j then 1 else 0
+
+/-- The entropy clause: the writing raised the reservoir's entropy `dS` by at least `k ln 2` for each of the `log₂ n`
+bits. -/
+def registersEntropy (dS k : ℝ) (n : ℕ) : Prop := k * Real.log 2 * bitsHeld n ≤ dS
+
+/-- THE CRITERION OF A REGISTRATION. The writing of a record of `n` outcomes is a registration when a reservoir holds
+the outcomes in perpendicular copies and the writing raised its entropy by at least `k ln 2` for each of the `log₂ n`
+bits. NON-NEGOTIABLE: a definition of the theory, read and not proved; the registered point of the postulate of
+gravity is the point such a registration records. -/
+def registersRecord {R : Type*} [CommRing R] {n : ℕ} (g : Fin n → Fin n → R) (dS k : ℝ) : Prop :=
+  perpendicularCopies g ∧ registersEntropy dS k n
+
+/-- The heat a registration of `n` outcomes needs is `k T ln n`: `log₂ n` bits at `k T ln 2` each. -/
+theorem the_heat_of_a_registration_is_kT_log_n (kT : ℝ) (n : ℕ) :
+    kT * Real.log 2 * bitsHeld n = kT * Real.log n := by
+  have h2 : Real.log 2 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num))
+  simp only [bitsHeld]
+  calc kT * Real.log 2 * (Real.log n / Real.log 2) = kT * Real.log n * (Real.log 2 / Real.log 2) := by ring
+    _ = kT * Real.log n := by rw [div_self h2, mul_one]
+
+/-- A record written by a reversible turn raises no entropy, so it is no registration of two or more outcomes at any
+temperature, zero included. -/
+theorem a_reversible_record_registers_at_no_temperature (k : ℝ) (n : ℕ) (hk : 0 < k) (hn : 2 ≤ n) :
+    ¬ registersEntropy 0 k n := by
+  intro h
+  simp only [registersEntropy] at h
+  rw [the_heat_of_a_registration_is_kT_log_n k n] at h
+  have hn' : (1 : ℝ) < n := by exact_mod_cast (by omega : 1 < n)
+  have : 0 < k * Real.log n := mul_pos hk (Real.log_pos hn')
+  linarith
+
+/-- A record whose copies overlap never registers, whatever entropy its writing raised. So a mass whose own fringe
+survives was never registered, and its source stays where its last registration put it. -/
+theorem a_record_whose_copies_overlap_never_registers {R : Type*} [CommRing R] {n : ℕ}
+    (g : Fin n → Fin n → R) (i j : Fin n) (hij : i ≠ j) (h : g i j ≠ 0) (dS k : ℝ) :
+    ¬ registersRecord g dS k := by
+  intro hr
+  have e := hr.1 i j
+  rw [if_neg hij] at e
+  exact h e
+
+/-! ## Part XVI. The fingerprints of the postulate, carried from the record on quantum mechanics. -/
+
+/-- The two-interferometer geometry: mass one's branches at `∓h` about its centre, mass two's centre at `d` and its
+branches at `d ∓ h`, `K = G m² τ / ħ`. Under the source rule mass two, split and unregistered, keeps its source at its
+centre, and mass one's interferometer takes this phase between its branches. -/
+noncomputable def sourcePhase (K d h : ℝ) : ℝ := K * (1 / (d - h) - 1 / (d + h))
+
+/-- The same phase when mass two's source is spread over its branches with weights `w` and `1 − w`: the mean field;
+quantized gravity, and edition 1's reading configuration by configuration, give it at equal weights. -/
+noncomputable def meanFieldPhase (K d h w : ℝ) : ℝ :=
+  K * (w * (1 / (d - 2 * h) - 1 / d) + (1 - w) * (1 / d - 1 / (d + 2 * h)))
+
+/-- Mass one's phase when mass two, split at equal weights, is registered at the start on its branch: under the
+source rule its source then sits on that branch, and mass one's two phases are averaged. -/
+noncomputable def registeredPhase (K d h : ℝ) : ℝ :=
+  (K * (1 / (d - 2 * h) - 1 / d) + K * (1 / d - 1 / (d + 2 * h))) / 2
+
+/-- Mass one's phase when mass two is registered after the fraction `s` of the run. -/
+noncomputable def switchPhase (K d h s : ℝ) : ℝ := s * sourcePhase K d h + (1 - s) * registeredPhase K d h
+
+/-- One mass alone, split with one arm on its own source and the other `Δ` away, a uniform sphere of radius `R`. -/
+noncomputable def oneMassPhase (K R Δ : ℝ) : ℝ := K * (6 / (5 * R) - 1 / Δ)
+
+/-- The source rule's phase is above zero: a mass split and unregistered still pulls, from its centre. -/
+theorem the_source_phase_is_positive (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : h < d) :
+    0 < sourcePhase K d h := by
+  have hc : 0 < d - h := by linarith
+  have : 1 / (d + h) < 1 / (d - h) := one_div_lt_one_div_of_lt hc (by linarith)
+  simp only [sourcePhase]
+  exact mul_pos hK (by linarith)
+
+/-- The source is not the mean field: at equal weights the mean field's phase exceeds the source rule's by
+`6 K h³ / ((d² − 4h²)(d² − h²))`. -/
+theorem the_source_is_not_the_mean_field (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    sourcePhase K d h < meanFieldPhase K d h (1 / 2) := by
+  have ha : d - 2 * h ≠ 0 := by linarith
+  have hb : d + 2 * h ≠ 0 := by linarith
+  have hc : d - h ≠ 0 := by linarith
+  have he : d + h ≠ 0 := by linarith
+  have hd : d ≠ 0 := by linarith
+  have key : meanFieldPhase K d h (1 / 2) - sourcePhase K d h
+      = K * (6 * h ^ 3 / (((d - 2 * h) * (d + 2 * h)) * ((d - h) * (d + h)))) := by
+    simp only [meanFieldPhase, sourcePhase]
+    field_simp
+    ring
+  have p1 : 0 < d - 2 * h := by linarith
+  have p2 : 0 < d - h := by linarith
+  have : 0 < K * (6 * h ^ 3 / (((d - 2 * h) * (d + 2 * h)) * ((d - h) * (d + h)))) := by
+    have : 0 < (d - 2 * h) * (d + 2 * h) := mul_pos p1 (by linarith)
+    have : 0 < (d - h) * (d + h) := mul_pos p2 (by linarith)
+    positivity
+  linarith
+
+/-- The mean field reads the weights of the other mass's branches; the source rule has no weight to read. -/
+theorem the_mean_field_reads_the_weights (K d h w₁ w₂ : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d)
+    (hw : w₁ ≠ w₂) : meanFieldPhase K d h w₁ ≠ meanFieldPhase K d h w₂ := by
+  intro hE
+  have hc := the_inverse_distance_bends d (2 * h) (by linarith) h1
+  have e : meanFieldPhase K d h w₁ - meanFieldPhase K d h w₂
+      = K * (w₁ - w₂) * (1 / (d - 2 * h) + 1 / (d + 2 * h) - 2 / d) := by
+    simp only [meanFieldPhase]; ring
+  have hne : K * (w₁ - w₂) * (1 / (d - 2 * h) + 1 / (d + 2 * h) - 2 / d) ≠ 0 := by
+    apply mul_ne_zero (mul_ne_zero (ne_of_gt hK) (sub_ne_zero.mpr hw))
+    linarith
+  rw [hE, sub_self] at e
+  exact hne e.symm
+
+/-- The phase a registered mass two gives is the mean field's phase at equal weights. -/
+theorem the_registered_phase_is_the_mean_field_phase (K d h : ℝ) :
+    registeredPhase K d h = meanFieldPhase K d h (1 / 2) := by
+  simp only [registeredPhase, meanFieldPhase]; ring
+
+/-- Registering mass two moves mass one: over its two outcomes at equal weights, a registration of mass two takes mass
+one's phase from `sourcePhase` up to `registeredPhase`; run by run it gives the phase of the outcome, which quantized
+gravity conditioned on the same outcome also gives. Under quantized gravity a far registration moves no near count; splitting moves it. The postulate
+trades the two switches. -/
+theorem registering_mass_two_moves_mass_one (K d h : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d) :
+    sourcePhase K d h < registeredPhase K d h := by
+  rw [the_registered_phase_is_the_mean_field_phase]
+  exact the_source_is_not_the_mean_field K d h hK h0 h1
+
+/-- A later registration gives a smaller phase, at the rate of the separation. -/
+theorem a_later_registration_gives_a_smaller_phase (K d h s₁ s₂ : ℝ) (hK : 0 < K) (h0 : 0 < h) (h1 : 2 * h < d)
+    (hs : s₁ < s₂) : switchPhase K d h s₂ < switchPhase K d h s₁ := by
+  have hr := registering_mass_two_moves_mass_one K d h hK h0 h1
+  have e : switchPhase K d h s₁ - switchPhase K d h s₂
+      = (s₂ - s₁) * (registeredPhase K d h - sourcePhase K d h) := by
+    simp only [switchPhase]; ring
+  have : 0 < (s₂ - s₁) * (registeredPhase K d h - sourcePhase K d h) := mul_pos (by linarith) (by linarith)
+  linarith
+
+/-- The one-mass phase is the energy of Penrose and Diósi read as a phase: with `K = G m² τ / ħ` it is
+`G m² (6/(5R) − 1/Δ) τ / ħ`. -/
+theorem the_one_mass_phase_is_the_collapse_energy_read_as_a_phase (G m τ hbar R Δ : ℝ) :
+    oneMassPhase (G * m ^ 2 * τ / hbar) R Δ = G * m ^ 2 * (6 / (5 * R) - 1 / Δ) * τ / hbar := by
+  simp only [oneMassPhase]; ring
+
+/-- The one-mass phase is above zero at every geometry, `Δ ≥ 2R`. Quantized gravity gives none: each branch meets only
+its own mass. -/
+theorem the_one_mass_phase_is_positive (K R Δ : ℝ) (hK : 0 < K) (hR : 0 < R) (h : 2 * R ≤ Δ) :
+    0 < oneMassPhase K R Δ := by
+  have h1 : 1 / Δ ≤ 1 / (2 * R) := one_div_le_one_div_of_le (by linarith) h
+  have h2 : 1 / (2 * R) < 6 / (5 * R) := by
+    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have : 0 < 6 / (5 * R) - 1 / Δ := by linarith
+  simp only [oneMassPhase]
+  positivity
+
+/-! ## Part XVII. The costs of the postulate, bounded; and the source the law reads is conserved between
+registrations. -/
+
+/-- The two sources pull each other equally and oppositely, so between registrations, where each source moves as a
+body of its mass under the pull of the other, the momentum of the sources is conserved. The source that Einstein's law
+reads is conserved on every stretch between registrations. -/
+theorem between_registrations_the_sources_keep_their_momentum (G m₁ m₂ s₁ s₂ : ℝ) :
+    G * m₁ * m₂ / (s₂ - s₁) ^ 2 + -(G * m₂ * m₁ / (s₁ - s₂) ^ 2) = 0 := by
+  have e : (s₁ - s₂) ^ 2 = (s₂ - s₁) ^ 2 := by ring
+  rw [e]; ring
+
+/-- A run need not balance. Registered on the branches at `−h` and `d − h`, mass one has taken the impulse
+`τ G m² / (d + h)²` from mass two's source and mass two `τ G m² / (d − h)²` from mass one's (`τG` stands for
+`τ G m²`); the difference is above zero. -/
+theorem a_run_need_not_balance (τG d h : ℝ) (hτ : 0 < τG) (h0 : 0 < h) (h1 : h < d) :
+    τG / (d - h) ^ 2 - τG / (d + h) ^ 2 = τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) ∧
+    0 < τG / (d - h) ^ 2 - τG / (d + h) ^ 2 := by
+  have ha : d - h ≠ 0 := by linarith
+  have hb : d + h ≠ 0 := by linarith
+  have e : τG / (d - h) ^ 2 - τG / (d + h) ^ 2 = τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) := by
+    field_simp
+    ring
+  refine ⟨e, ?_⟩
+  rw [e]
+  have hd : 0 < d := by linarith
+  have hdh : 0 < d - h := by linarith
+  have hdp : 0 < d + h := by linarith
+  positivity
+
+/-- The runs balance on their average only at matched weights: with weights `p` and `q`, the momentum the runs leave,
+averaged, is `(1 − p − q)` times a run's. -/
+theorem the_runs_balance_on_their_average (τG d h p q : ℝ) :
+    (p * (τG / (d + h) ^ 2) + (1 - p) * (τG / (d - h) ^ 2))
+      - (q * (τG / (d - h) ^ 2) + (1 - q) * (τG / (d + h) ^ 2))
+      = (1 - p - q) * (τG / (d - h) ^ 2 - τG / (d + h) ^ 2) := by
+  ring
+
+/-- A registration moves the energy of the sources: at equal weights it falls on average by
+`G m² h² / (d (d − h)(d + h))` (`Gm2` stands for `G m²`). -/
+theorem a_registration_moves_the_energy_of_the_sources (Gm2 d h : ℝ) (hG : 0 < Gm2) (h0 : 0 < h) (h1 : h < d) :
+    -(Gm2 / d) - (-(Gm2 / (d - h)) + -(Gm2 / (d + h))) / 2 = Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) ∧
+    0 < Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) := by
+  have ha : d - h ≠ 0 := by linarith
+  have hb : d + h ≠ 0 := by linarith
+  have hd : d ≠ 0 := by linarith
+  constructor
+  · field_simp
+    ring
+  · have p1 : 0 < d - h := by linarith
+    have p2 : 0 < d + h := by linarith
+    have p3 : 0 < d := by linarith
+    positivity
+
+/-- The average imbalance never exceeds one run's: `|1 − p − q| ≤ 1` for weights in `[0, 1]`. -/
+theorem the_average_imbalance_never_exceeds_one_run (p q X : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq0 : 0 ≤ q)
+    (hq1 : q ≤ 1) : |(1 - p - q) * X| ≤ |X| := by
+  rw [abs_mul]
+  have h : |1 - p - q| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
+  nlinarith [mul_nonneg (sub_nonneg.mpr h) (abs_nonneg X)]
+
+/-- A run's imbalance falls with the split: for `2h ≤ d` it is at most `64 τ G m² h / (9 d³)`. -/
+theorem the_imbalance_of_a_run_falls_with_the_split (τG d h : ℝ) (hτ : 0 < τG) (h0 : 0 < h) (h1 : 2 * h ≤ d) :
+    τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) ≤ 64 * τG * h / (9 * d ^ 3) := by
+  have hd : 0 < d := by linarith
+  have hdh : 0 < d - h := by linarith
+  have hdp : 0 < d + h := by linarith
+  have hA : 3 * d ^ 2 ≤ 4 * (d ^ 2 - h ^ 2) := by nlinarith
+  have hB : 9 * d ^ 4 ≤ 16 * ((d - h) ^ 2 * (d + h) ^ 2) := by
+    have e : (d - h) ^ 2 * (d + h) ^ 2 = (d ^ 2 - h ^ 2) * (d ^ 2 - h ^ 2) := by ring
+    rw [e]
+    have := mul_le_mul hA hA (by positivity) (by nlinarith)
+    nlinarith [this]
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have hτh : 0 ≤ τG * h := le_of_lt (mul_pos hτ h0)
+  nlinarith [mul_le_mul_of_nonneg_left hB hτh]
+
+/-- The energy a registration moves, averaged over its outcomes at equal weights, falls as the square of the split: for
+`2h ≤ d` it is at most `4 G m² h² / (3 d³)`. One registration moves it at first order
+(`the_energy_one_registration_moves_falls_with_the_split`). -/
+theorem the_energy_a_registration_moves_falls_as_the_square_of_the_split (Gm2 d h : ℝ) (hG : 0 < Gm2)
+    (h0 : 0 < h) (h1 : 2 * h ≤ d) :
+    Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) ≤ 4 * Gm2 * h ^ 2 / (3 * d ^ 3) := by
+  have hd : 0 < d := by linarith
+  have hdh : 0 < d - h := by linarith
+  have hdp : 0 < d + h := by linarith
+  have hA : 3 * d ^ 2 ≤ 4 * ((d - h) * (d + h)) := by nlinarith
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have hGh : 0 ≤ Gm2 * h ^ 2 * d := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hA hGh]
+
+/-- The energy one registration moves falls with the split, at first order. For `2h ≤ d`, registering mass two on its
+near branch moves the energy of the sources by `G m² h / (d (d − h))`, at most `2 G m² h / d²`, and on its far branch by
+`G m² h / (d (d + h))`, at most `G m² h / d²` (`Gm2` stands for `G m²`). The two moves have opposite signs, and their
+average at equal weights falls as the square of the split
+(`the_energy_a_registration_moves_falls_as_the_square_of_the_split`); one registration does not. -/
+theorem the_energy_one_registration_moves_falls_with_the_split (Gm2 d h : ℝ) (hG : 0 < Gm2) (h0 : 0 < h)
+    (h1 : 2 * h ≤ d) :
+    Gm2 / (d - h) - Gm2 / d ≤ 2 * Gm2 * h / d ^ 2 ∧ Gm2 / d - Gm2 / (d + h) ≤ Gm2 * h / d ^ 2 := by
+  have hd : 0 < d := by linarith
+  have hdh : 0 < d - h := by linarith
+  have hdp : 0 < d + h := by linarith
+  constructor
+  · rw [div_sub_div _ _ hdh.ne' hd.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hG.le h0.le) hd.le) (sub_nonneg.mpr h1)]
+  · rw [div_sub_div _ _ hd.ne' hdp.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hG.le h0.le) h0.le) hd.le]
+
+/-! ## Part XVIII. The gravity of the record on one postulate. -/
+
+/-- THE GRAVITY OF THE RECORD ON ONE POSTULATE. Granted the postulate of gravity, so that the quantities of the field
+are functions of the registered record: (1) on every space of states no two quantities of the field have a commutator
+`c ≠ 0`; (2) a canonical partner of a quantity of the field is no quantity of the field; (3) two bodies read from their
+registered sources stay a product, at every place and for every field; (4) read configuration by configuration the
+phases of two bodies would not split; (5) the source rule's phase lies below the mean field's and below the phase a
+registration of the other mass gives over its outcomes at equal weights; (6) a run's imbalance falls with the split,
+and the energy a registration moves, averaged at equal weights, falls as its square. -/
+theorem the_gravity_of_the_record_on_one_postulate {Rec A E P K : Type*} [CommRing A] [Ring E] [CommRing K]
+    (ρ : (Rec → A) →+* E) :
+    (∀ (F G : Rec → A) (c : E), c ≠ 0 → ρ F * ρ G - ρ G * ρ F ≠ c) ∧
+    (∀ (F : Rec → A) (Q c : E), c ≠ 0 → (Q * ρ F - ρ F * Q = c ∨ ρ F * Q - Q * ρ F = c) →
+      ∀ G : Rec → A, Q ≠ ρ G) ∧
+    (∀ (x₁ x₂ : Bool → P) (s₁ s₂ : P) (φ : P → P → K),
+      (φ (x₁ false) s₂ * φ (x₂ false) s₁) * (φ (x₁ true) s₂ * φ (x₂ true) s₁)
+        - (φ (x₁ false) s₂ * φ (x₂ true) s₁) * (φ (x₁ true) s₂ * φ (x₂ false) s₁) = 0) ∧
+    (∀ K d h : ℝ, 0 < K → 0 < h → 2 * h < d → K / d + K / d ≠ K / (d - 2 * h) + K / (d + 2 * h)) ∧
+    (∀ K d h : ℝ, 0 < K → 0 < h → 2 * h < d →
+      sourcePhase K d h < meanFieldPhase K d h (1 / 2) ∧ sourcePhase K d h < registeredPhase K d h) ∧
+    (∀ τG d h : ℝ, 0 < τG → 0 < h → 2 * h ≤ d →
+      τG * (4 * d * h) / ((d - h) ^ 2 * (d + h) ^ 2) ≤ 64 * τG * h / (9 * d ^ 3)) ∧
+    (∀ Gm2 d h : ℝ, 0 < Gm2 → 0 < h → 2 * h ≤ d →
+      Gm2 * h ^ 2 / (d * ((d - h) * (d + h))) ≤ 4 * Gm2 * h ^ 2 / (3 * d ^ 3)) :=
+  ⟨fun F G c hc => on_every_space_of_states_the_field_of_the_record_holds_no_commutator ρ F G c hc,
+   fun F Q c hc h => a_canonical_partner_of_the_field_is_no_quantity_of_the_field ρ F Q c hc h,
+   fun x₁ x₂ s₁ s₂ φ => the_registered_sources_entangle_nothing x₁ x₂ s₁ s₂ φ,
+   fun K d h hK h0 h1 => the_quantized_phases_do_not_split K d h hK h0 h1,
+   fun K d h hK h0 h1 => ⟨the_source_is_not_the_mean_field K d h hK h0 h1,
+     registering_mass_two_moves_mass_one K d h hK h0 h1⟩,
+   fun τG d h hτ h0 h1 => the_imbalance_of_a_run_falls_with_the_split τG d h hτ h0 h1,
+   fun Gm2 d h hG h0 h1 => the_energy_a_registration_moves_falls_as_the_square_of_the_split Gm2 d h hG h0 h1⟩
+
+end SPHYS.Record
+
+
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.Record.readings_commute' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.readings_commute
-/-- info: 'SPHYS.Record.a_product_of_readings_is_a_reading' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_product_of_readings_is_a_reading
-/-- info: 'SPHYS.Record.a_sum_of_readings_is_a_reading' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_sum_of_readings_is_a_reading
-/--
-info: 'SPHYS.Record.a_quantity_that_commutes_with_every_reading_is_a_reading' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_quantity_that_commutes_with_every_reading_is_a_reading
-/-- info: 'SPHYS.Record.a_reading_keeps_the_reading_of_a_point' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_keeps_the_reading_of_a_point
-/--
-info: 'SPHYS.Record.no_reading_has_a_canonical_partner' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.no_reading_has_a_canonical_partner
-/--
-info: 'SPHYS.Record.no_reading_is_first_in_a_canonical_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.no_reading_is_first_in_a_canonical_pair
-/--
-info: 'SPHYS.Record.no_reading_is_a_member_of_a_canonical_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.no_reading_is_a_member_of_a_canonical_pair
-/-- info: 'SPHYS.Record.no_two_readings_are_canonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.no_two_readings_are_canonical
-/--
-info: 'SPHYS.Record.no_reading_of_the_record_is_a_member_of_a_canonical_pair' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.no_reading_of_the_record_is_a_member_of_a_canonical_pair
-/--
-info: 'SPHYS.Record.in_a_canonical_pair_neither_member_is_a_reading' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.in_a_canonical_pair_neither_member_is_a_reading
-/--
-info: 'SPHYS.Record.a_reading_with_a_canonical_partner_lives_where_no_single_point_is_read' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_with_a_canonical_partner_lives_where_no_single_point_is_read
-/--
-info: 'SPHYS.Record.where_no_point_is_read_a_reading_has_a_partner' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_no_point_is_read_a_reading_has_a_partner
-/--
-info: 'SPHYS.Record.where_no_point_is_read_a_potential_of_fixed_rate_has_a_partner' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_no_point_is_read_a_potential_of_fixed_rate_has_a_partner
-/-- info: 'SPHYS.Record.a_symmetric_metric_slides_two_functions_past_each_other' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Record.a_symmetric_metric_slides_two_functions_past_each_other
-/--
-info: 'SPHYS.Record.a_symmetric_metric_with_a_field_of_unit_square_forces_the_functions_to_commute' depends on axioms: [propext]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_symmetric_metric_with_a_field_of_unit_square_forces_the_functions_to_commute
-/-- info: 'SPHYS.Record.no_two_functions_of_a_geometry_are_canonical' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Record.no_two_functions_of_a_geometry_are_canonical
-/--
-info: 'SPHYS.Record.without_the_symmetry_the_functions_need_not_commute' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.without_the_symmetry_the_functions_need_not_commute
-/--
-info: 'SPHYS.Record.without_a_field_of_unit_square_the_functions_need_not_commute' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.without_a_field_of_unit_square_the_functions_need_not_commute
-/-- info: 'SPHYS.Record.the_commutator_of_two_functions_kills_every_derivative' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Record.the_commutator_of_two_functions_kills_every_derivative
-/--
-info: 'SPHYS.Record.one_derivative_that_divides_no_zero_forces_the_functions_to_commute' depends on axioms: [propext]
--/
-#guard_msgs in #print axioms SPHYS.Record.one_derivative_that_divides_no_zero_forces_the_functions_to_commute
-/-- info: 'SPHYS.Record.a_coordinate_forces_the_functions_to_commute' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Record.a_coordinate_forces_the_functions_to_commute
-/-- info: 'SPHYS.Record.functions_that_do_not_commute_are_not_differentiated' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.Record.functions_that_do_not_commute_are_not_differentiated
-/--
-info: 'SPHYS.Record.where_nothing_is_differentiated_the_functions_need_not_commute' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_nothing_is_differentiated_the_functions_need_not_commute
-/-- info: 'SPHYS.Record.the_metric_of_a_geometry_with_a_frame_is_scalar' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.the_metric_of_a_geometry_with_a_frame_is_scalar
-/--
-info: 'SPHYS.Record.the_metric_of_a_geometry_with_a_frame_commutes_with_every_function' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.the_metric_of_a_geometry_with_a_frame_commutes_with_every_function
-/--
-info: 'SPHYS.Record.no_function_is_canonical_with_the_metric_of_a_geometry_with_a_frame' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.no_function_is_canonical_with_the_metric_of_a_geometry_with_a_frame
-/-- info: 'SPHYS.Record.a_field_keeps_the_functions_that_commute_with_all' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.Record.a_field_keeps_the_functions_that_commute_with_all
-/--
-info: 'SPHYS.Record.where_the_commutators_reach_one_nothing_is_differentiated' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_the_commutators_reach_one_nothing_is_differentiated
-/--
-info: 'SPHYS.Record.in_the_two_by_two_matrices_the_commutators_reach_one' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.in_the_two_by_two_matrices_the_commutators_reach_one
-/-- info: 'SPHYS.Record.a_reading_never_moves_one_point_to_another' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_never_moves_one_point_to_another
-/-- info: 'SPHYS.Record.a_product_of_readings_of_the_parts_keeps_a_product' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_product_of_readings_of_the_parts_keeps_a_product
-/--
-info: 'SPHYS.Record.a_reading_of_the_joint_record_that_does_not_factor_entangles' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_of_the_joint_record_that_does_not_factor_entangles
-/-- info: 'SPHYS.Record.a_reading_weighted_by_the_state_is_not_linear' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_weighted_by_the_state_is_not_linear
-/--
-info: 'SPHYS.Record.where_every_reading_acts_the_reading_of_a_point_is_a_state' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_every_reading_acts_the_reading_of_a_point_is_a_state
-/--
-info: 'SPHYS.Record.where_every_reading_acts_no_reading_has_a_partner' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_every_reading_acts_no_reading_has_a_partner
-/-- info: 'SPHYS.Record.the_amplitude_on_the_ground_state_is_one_quantum' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.the_amplitude_on_the_ground_state_is_one_quantum
-/-- info: 'SPHYS.Record.the_amplitude_squared_on_the_ground_state' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.the_amplitude_squared_on_the_ground_state
-/--
-info: 'SPHYS.Record.a_sum_over_histories_of_two_steps_is_the_product_of_the_steps' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_sum_over_histories_of_two_steps_is_the_product_of_the_steps
-/--
-info: 'SPHYS.Record.a_reading_with_invertible_values_is_undone_by_a_reading' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_with_invertible_values_is_undone_by_a_reading
-/-- info: 'SPHYS.Record.a_reading_with_invertible_values_loses_no_state' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Record.a_reading_with_invertible_values_loses_no_state
-/--
-info: 'SPHYS.Record.a_phase_keeps_the_weight_of_every_configuration' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_phase_keeps_the_weight_of_every_configuration
-/--
-info: 'SPHYS.Record.the_commutator_of_a_field_and_a_function_is_the_derivative' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.the_commutator_of_a_field_and_a_function_is_the_derivative
-/--
-info: 'SPHYS.Record.a_field_that_moves_a_function_at_unit_rate_is_its_canonical_partner' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.a_field_that_moves_a_function_at_unit_rate_is_its_canonical_partner
-/--
-info: 'SPHYS.Record.where_single_points_are_read_no_field_differentiates' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Record.where_single_points_are_read_no_field_differentiates
+
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.Record.quantity_apply
+#axiom_guard nochoice SPHYS.Record.readings_commute
+#axiom_guard nochoice SPHYS.Record.a_product_of_readings_is_a_reading
+#axiom_guard nochoice SPHYS.Record.a_sum_of_readings_is_a_reading
+#axiom_guard nochoice SPHYS.Record.a_quantity_that_commutes_with_every_reading_is_a_reading
+#axiom_guard nochoice SPHYS.Record.a_reading_keeps_the_reading_of_a_point
+#axiom_guard standard SPHYS.Record.no_reading_has_a_canonical_partner
+#axiom_guard standard SPHYS.Record.no_reading_is_first_in_a_canonical_pair
+#axiom_guard standard SPHYS.Record.no_reading_is_a_member_of_a_canonical_pair
+#axiom_guard standard SPHYS.Record.no_two_readings_are_canonical
+#axiom_guard standard SPHYS.Record.no_reading_of_the_record_is_a_member_of_a_canonical_pair
+#axiom_guard standard SPHYS.Record.in_a_canonical_pair_neither_member_is_a_reading
+#axiom_guard nochoice SPHYS.Record.a_reading_with_a_canonical_partner_lives_where_no_single_point_is_read
+#axiom_guard standard SPHYS.Record.where_no_point_is_read_a_reading_has_a_partner
+#axiom_guard standard SPHYS.Record.where_no_point_is_read_a_potential_of_fixed_rate_has_a_partner
+#axiom_guard none SPHYS.Record.a_symmetric_metric_slides_two_functions_past_each_other
+#axiom_guard nochoice SPHYS.Record.a_symmetric_metric_with_a_field_of_unit_square_forces_the_functions_to_commute
+#axiom_guard nochoice SPHYS.Record.no_two_functions_of_a_geometry_are_canonical
+#axiom_guard standard SPHYS.Record.without_the_symmetry_the_functions_need_not_commute
+#axiom_guard standard SPHYS.Record.without_a_field_of_unit_square_the_functions_need_not_commute
+#axiom_guard none SPHYS.Record.the_commutator_of_two_functions_kills_every_derivative
+#axiom_guard nochoice SPHYS.Record.one_derivative_that_divides_no_zero_forces_the_functions_to_commute
+#axiom_guard nochoice SPHYS.Record.a_coordinate_forces_the_functions_to_commute
+#axiom_guard nochoice SPHYS.Record.functions_that_do_not_commute_are_not_differentiated
+#axiom_guard standard SPHYS.Record.where_nothing_is_differentiated_the_functions_need_not_commute
+#axiom_guard standard SPHYS.Record.the_metric_of_a_geometry_with_a_frame_is_scalar
+#axiom_guard standard SPHYS.Record.the_metric_of_a_geometry_with_a_frame_commutes_with_every_function
+#axiom_guard standard SPHYS.Record.no_function_is_canonical_with_the_metric_of_a_geometry_with_a_frame
+#axiom_guard none SPHYS.Record.a_field_keeps_the_functions_that_commute_with_all
+#axiom_guard standard SPHYS.Record.where_the_commutators_reach_one_nothing_is_differentiated
+#axiom_guard standard SPHYS.Record.in_the_two_by_two_matrices_the_commutators_reach_one
+#axiom_guard nochoice SPHYS.Record.a_reading_never_moves_one_point_to_another
+#axiom_guard nochoice SPHYS.Record.a_product_of_readings_of_the_parts_keeps_a_product
+#axiom_guard nochoice SPHYS.Record.a_reading_of_the_joint_record_that_does_not_factor_entangles
+#axiom_guard nochoice SPHYS.Record.a_reading_weighted_by_the_state_is_not_linear
+#axiom_guard standard SPHYS.Record.where_every_reading_acts_the_reading_of_a_point_is_a_state
+#axiom_guard standard SPHYS.Record.where_every_reading_acts_no_reading_has_a_partner
+#axiom_guard nochoice SPHYS.Record.the_amplitude_on_the_ground_state_is_one_quantum
+#axiom_guard nochoice SPHYS.Record.the_amplitude_squared_on_the_ground_state
+#axiom_guard standard SPHYS.Record.a_sum_over_histories_of_two_steps_is_the_product_of_the_steps
+#axiom_guard nochoice SPHYS.Record.a_reading_with_invertible_values_is_undone_by_a_reading
+#axiom_guard nochoice SPHYS.Record.a_reading_with_invertible_values_loses_no_state
+#axiom_guard standard SPHYS.Record.a_phase_keeps_the_weight_of_every_configuration
+#axiom_guard nochoice SPHYS.Record.the_commutator_of_a_field_and_a_function_is_the_derivative
+#axiom_guard nochoice SPHYS.Record.a_field_that_moves_a_function_at_unit_rate_is_its_canonical_partner
+#axiom_guard standard SPHYS.Record.where_single_points_are_read_no_field_differentiates
+#axiom_guard standard SPHYS.Record.no_reading_has_a_partner_at_any_nonzero_constant
+#axiom_guard nochoice SPHYS.Record.the_quantities_of_a_field_read_off_the_record_commute
+#axiom_guard none SPHYS.Record.no_two_quantities_of_the_field_are_canonical
+#axiom_guard nochoice SPHYS.Record.on_every_space_of_states_the_field_of_the_record_holds_no_commutator
+#axiom_guard nochoice SPHYS.Record.a_canonical_partner_of_the_field_is_no_quantity_of_the_field
+#axiom_guard nochoice SPHYS.Record.the_field_of_the_record_has_no_ladder
+#axiom_guard nochoice SPHYS.Record.the_registered_sources_give_a_product_reading
+#axiom_guard nochoice SPHYS.Record.the_registered_sources_entangle_nothing
+#axiom_guard standard SPHYS.Record.the_phases_from_the_sources_split
+#axiom_guard standard SPHYS.Record.the_inverse_distance_bends
+#axiom_guard standard SPHYS.Record.the_quantized_phases_do_not_split
+#axiom_guard standard SPHYS.Record.the_average_source_is_where_no_registration_finds_the_mass
+#axiom_guard standard SPHYS.Record.the_heat_of_a_registration_is_kT_log_n
+#axiom_guard standard SPHYS.Record.a_reversible_record_registers_at_no_temperature
+#axiom_guard standard SPHYS.Record.a_record_whose_copies_overlap_never_registers
+#axiom_guard standard SPHYS.Record.the_source_phase_is_positive
+#axiom_guard standard SPHYS.Record.the_source_is_not_the_mean_field
+#axiom_guard standard SPHYS.Record.the_mean_field_reads_the_weights
+#axiom_guard standard SPHYS.Record.the_registered_phase_is_the_mean_field_phase
+#axiom_guard standard SPHYS.Record.registering_mass_two_moves_mass_one
+#axiom_guard standard SPHYS.Record.a_later_registration_gives_a_smaller_phase
+#axiom_guard standard SPHYS.Record.the_one_mass_phase_is_the_collapse_energy_read_as_a_phase
+#axiom_guard standard SPHYS.Record.the_one_mass_phase_is_positive
+#axiom_guard standard SPHYS.Record.between_registrations_the_sources_keep_their_momentum
+#axiom_guard standard SPHYS.Record.a_run_need_not_balance
+#axiom_guard standard SPHYS.Record.the_runs_balance_on_their_average
+#axiom_guard standard SPHYS.Record.a_registration_moves_the_energy_of_the_sources
+#axiom_guard standard SPHYS.Record.the_average_imbalance_never_exceeds_one_run
+#axiom_guard standard SPHYS.Record.the_imbalance_of_a_run_falls_with_the_split
+#axiom_guard standard SPHYS.Record.the_energy_a_registration_moves_falls_as_the_square_of_the_split
+#axiom_guard standard SPHYS.Record.the_energy_one_registration_moves_falls_with_the_split
+#axiom_guard standard SPHYS.Record.the_gravity_of_the_record_on_one_postulate

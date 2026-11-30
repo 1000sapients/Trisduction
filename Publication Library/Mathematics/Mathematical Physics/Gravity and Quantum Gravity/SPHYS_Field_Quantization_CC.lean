@@ -1,5 +1,6 @@
 /-
-SPHYS_Field_Quantization_CC.lean · The Field Itself: the Adjoint Derived. Lean 4.19.0, Mathlib 4.19.0.
+SPHYS_Field_Quantization_CC.lean · The Field Itself: the Adjoint Derived.
+Lean 4.19.0 with Mathlib 4.19.0, and Lean 4.33.1 with Mathlib 0df444a3.
 RATIONALE. Generalized Quantization proves its theorem inside any ring with an adjoint and takes the adjoint as given. This
   file constructs it. A reading of a field on a seat is a function from the seat to a ring of values. Readings form a ring
   point by point. The fold of the seat acts on readings by moving the point. Part I: fold, then the adjoint of the values,
@@ -40,30 +41,33 @@ DESIGN. Part III is stated on any ring `R` with a ring map `σ` that is its own 
   one; and whether a field holds a commutator is decided by no proof. Part XX: what an outside clock registers at a
   horizon: the time for a ray grows past every bound as the horizon is approached. Part XXI: the binding theorem of
   the Hilbert space.
-BOUNDARY. Each theorem's kernel line, pinned at the foot of the file, is the authority. Read by Part:
-  (1) Parts I to X, 46 theorems. 38 print no axiom of choice: 7 of them print no axiom at all, and 31 print only
-  propositional extensionality or the soundness of quotients. 8 print the axiom of choice: the two theorems of Part IV
-  on a seat that is all line, `a_finite_seat_has_no_coordinate_along_a_shift`, the two theorems of Part IX, and the
-  three theorems of Part X. In those the axiom comes with excluded middle and with the library's finite sets,
-  matrices and polynomials.
+BOUNDARY. Each theorem's guard, at the foot of the file, is the authority: its grade is the weakest that admits the
+  axioms Lean prints for it on both toolchains. Read by Part:
+  (1) Parts I to X, 46 theorems. 36 are guarded free of choice: 7 of them admit no axiom at all, and 29 admit only
+  propositional extensionality or the soundness of quotients. 10 admit the axiom of choice: the two theorems of Part IV
+  on a seat that is all line, the two of Part VI on observables, `a_finite_seat_has_no_coordinate_along_a_shift`, the
+  two theorems of Part IX, and the three theorems of Part X. In those the axiom comes with excluded middle and with
+  the library's finite sets, matrices and polynomials, and in Part VI with a lemma that the library of Lean 4.33.1
+  proves with it.
   (2) Part XI, 9 theorems. The matching of an infinite seat with itself taken together with the whole numbers is a
-  theorem of the axiom of choice, and the dichotomy rests on it. 7 print the axiom. The 2 that take the matching as
+  theorem of the axiom of choice, and the dichotomy rests on it. 7 admit the axiom. The 2 that take the matching as
   given, `the_ladder_carries_across_a_matching` and `a_seat_matched_with_a_count_carries_a_canonical_pair`, do not.
   (3) Parts XII and XIII, 17 theorems. The values are the real and the complex numbers, which the library builds with
-  the axiom of choice. All 17 print it; it enters with the numbers.
-  (4) Part XIV, 8 theorems. 4 print the axiom: the Hilbert home, with the numbers; the two theorems on the
+  the axiom of choice. All 17 admit it; it enters with the numbers.
+  (4) Part XIV, 8 theorems. 4 admit the axiom: the Hilbert home, with the numbers; the two theorems on the
   registrations of the count, with excluded middle; and `the_rungs_are_independent`, with the library's eigenspaces.
   The 4 theorems on the ground state and its rungs that come before it do not.
-  (5) Part XV, 4 theorems. All 4 print the axiom: the two on the occupation numbers with the library's finite sets,
+  (5) Part XV, 4 theorems. All 4 admit the axiom: the two on the occupation numbers with the library's finite sets,
   the two on the full turn with the numbers.
-  (6) Part XVI, 13 theorems. 7 print the axiom, with excluded middle on whether a count is zero and with the library's
-  finite sums; 6 do not. No step of Part XVI uses the matching of Part XI: the seat is given with its counts.
-  (7) Part XVII, 4 theorems. All 4 print the axiom: three speak of every infinite seat and rest on Part XI, and the
+  (6) Part XVI, 13 theorems. 10 admit the axiom, with excluded middle on whether a count is zero, with the library's
+  finite sums, and, for the three on steps of different modes, with a lemma that the library of Lean 4.33.1 proves
+  with it; 3 do not. No step of Part XVI uses the matching of Part XI: the seat is given with its counts.
+  (7) Part XVII, 4 theorems. All 4 admit the axiom: three speak of every infinite seat and rest on Part XI, and the
   one on a finite seat has it with the library's finite sets.
-  (8) Part XIX, 6 theorems. 5 print no axiom of choice, 2 of them no axiom at all: the theorems on time, on the
-  history and on the law and the record. The one on the commutator prints it, with the rational numbers and matrices
+  (8) Part XIX, 6 theorems. 5 are guarded free of choice, 2 of them admit no axiom at all: the theorems on time, on the
+  history and on the law and the record. The one on the commutator admits it, with the rational numbers and matrices
   of the library.
-  (9) Part XX, 2 theorems, and Part XXI, the binding theorem. All 3 print the axiom, with the numbers.
+  (9) Part XX, 2 theorems, and Part XXI, the binding theorem. All 3 admit the axiom, with the numbers.
 RISK. A reader may take the file to say that the field of gravity is quantized. It says neither that nor the contrary. It
   proves what follows on a finite seat and what follows on a seat with a shift, and leaves to measurement which seat
   the states of the field form. Part XVI takes as its seat the assignments of a count to every mode: that the states of
@@ -102,7 +106,6 @@ import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Data.Matrix.Notation
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Linarith
@@ -110,6 +113,24 @@ import Mathlib.Algebra.CharZero.Defs
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Data.Fintype.Card
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.FieldQuantization
 
@@ -157,7 +178,7 @@ theorem the_fold_and_the_adjoint_of_the_values_commute (σ : α → α) (f : α 
 
 /-- THE READINGS OF A FIELD ARE A RING WITH AN ADJOINT, the adjoint constructed from the fold. This is the structure in
 which Generalized Quantization proves its theorem. -/
-def readingsWithAdjoint (σ : α → α) (hσ : Function.Involutive σ) : StarRing (α → β) where
+@[reducible] def readingsWithAdjoint (σ : α → α) (hσ : Function.Involutive σ) : StarRing (α → β) where
   star := foldStar σ
   star_involutive := the_constructed_adjoint_is_an_involution σ hσ
   star_mul := the_constructed_adjoint_reverses_products σ
@@ -549,7 +570,7 @@ theorem the_canonical_question_is_decided_by_the_seat :
 
 /-! ## Part XI. Every infinite seat carries a count, and with it a canonical pair.
 THE BOUNDARY. This Part uses the axiom of choice in its argument: the matching of an infinite seat with itself taken
-together with the whole numbers is a theorem of choice. Its kernel lines print the axiom. -/
+together with the whole numbers is a theorem of choice. Its guards admit the axiom. -/
 
 section Count
 
@@ -620,7 +641,7 @@ matrix indexed by the seat, and Part X applies. The seat is not empty; the value
 theorem no_canonical_pair_among_the_quantities_of_a_finite_seat (X : Type*) [Finite X] [Nonempty X] (K : Type*)
     [Field K] [CharZero K] (P Q : Module.End K (X → K)) : P * Q - Q * P ≠ 1 := by
   classical
-  haveI := Fintype.ofFinite X
+  have := Fintype.ofFinite X
   intro h
   have e := congrArg (LinearMap.toMatrixAlgEquiv' (R := K) (n := X)) h
   rw [map_sub, map_mul, map_mul, map_one] at e
@@ -633,7 +654,7 @@ theorem a_seat_carries_a_canonical_pair_iff_it_is_infinite (X : Type*) [Nonempty
   constructor
   · rintro ⟨P, Q, h⟩
     by_contra hX
-    haveI : Finite X := not_infinite_iff_finite.mp hX
+    have : Finite X := not_infinite_iff_finite.mp hX
     exact no_canonical_pair_among_the_quantities_of_a_finite_seat X K P Q h
   · intro _; exact every_infinite_seat_carries_a_canonical_pair X K
 
@@ -654,7 +675,7 @@ end Count
 
 /-! ## Part XII. The Hilbert space, subsumed.
 THE BOUNDARY. A Hilbert space is built on the real numbers, and the library builds the real numbers with the axiom of
-choice. Every kernel line of this Part and the next therefore prints the axiom: it enters with the numbers, before any
+choice. Every guard of this Part and the next therefore admits the axiom: it enters with the numbers, before any
 argument of this file. -/
 
 section Hilbert
@@ -708,7 +729,7 @@ variable [CompleteSpace E]
 
 /-- THE BOUNDED QUANTITIES OF A HILBERT SPACE ARE A RING WITH AN ADJOINT. The adjoint is the adjoint operator. This is a
 quantization in the sense of the Quantization paper, and every theorem of Part VI holds in it. -/
-noncomputable def theBoundedQuantitiesOfAHilbertSpaceAreARingWithAnAdjoint : StarRing (E →L[𝕜] E) := inferInstance
+@[reducible] noncomputable def theBoundedQuantitiesOfAHilbertSpaceAreARingWithAnAdjoint : StarRing (E →L[𝕜] E) := inferInstance
 
 /-- THE ADJOINT OF THE RING IS THE ADJOINT OF THE FORM. -/
 theorem the_adjoint_of_the_ring_is_the_adjoint_of_the_form (T : E →L[𝕜] E) (u v : E) :
@@ -827,7 +848,7 @@ theorem the_form_of_a_reading_is_conjugate_symmetric (ω : A →ₗ[ℂ] ℂ) (h
   show star (ω (star a * b)) = ω (star b * a); rw [← hω, star_mul, star_star]
 
 /-- A positive reading makes the ring a space with a positive form, in the library's own sense. -/
-def positiveReadingCore (ω : A →ₗ[ℂ] ℂ) (hω : ∀ a, ω (star a) = star (ω a))
+@[reducible] def positiveReadingCore (ω : A →ₗ[ℂ] ℂ) (hω : ∀ a, ω (star a) = star (ω a))
     (pos : ∀ a, 0 ≤ (ω (star a * a)).re) : PreInnerProductSpace.Core ℂ A where
   inner a b := ω (star a * b)
   conj_inner_symm a b := by
@@ -875,7 +896,7 @@ structure HilbertHome (V : Type) [AddCommGroup V] [Module ℂ V] (form : V → V
   [complete : CompleteSpace H]
   into : V →ₗ[ℂ] H
   dense : DenseRange into
-  keeps : ∀ a b, inner (into a) (into b) = form a b
+  keeps : ∀ a b, @inner ℂ H _ (into a) (into b) = form a b
 
 variable {A : Type} [Ring A] [StarRing A] [Algebra ℂ A] [StarModule ℂ A]
 
@@ -884,14 +905,25 @@ dense part of a Hilbert space, and the form is carried to the inner product. The
 theorem a_ring_with_a_positive_reading_has_a_hilbert_home (ω : A →ₗ[ℂ] ℂ) (hω : ∀ a, ω (star a) = star (ω a))
     (pos : ∀ a, 0 ≤ (ω (star a * a)).re) : Nonempty (HilbertHome A (fun a b => ω (star a * b))) := by
   let c := positiveReadingCore ω hω pos
-  letI : SeminormedAddCommGroup A := @InnerProductSpace.Core.toSeminormedAddCommGroup ℂ A _ _ _ c
-  letI : NormedSpace ℂ A := @InnerProductSpace.Core.toSeminormedSpace ℂ A _ _ _ c
-  letI : InnerProductSpace ℂ A :=
+  let _ : SeminormedAddCommGroup A := @InnerProductSpace.Core.toSeminormedAddCommGroup ℂ A _ _ _ c
+  -- The scaling law of the norm is proved here from the reading itself, `ω (star (r • x) * (r • x))` being
+  -- `|r|²` times `ω (star x * x)`, so that the construction uses no lemma whose name moved between library versions.
+  let _ : NormedSpace ℂ A :=
+    { norm_smul_le := fun r x => by
+        have hx : ‖x‖ = √((ω (star x * x)).re) := rfl
+        have hrx : ‖r • x‖ = √((ω (star (r • x) * (r • x))).re) := rfl
+        have hr : star r * r = ((Complex.normSq r : ℝ) : ℂ) := by
+          rw [mul_comm, Complex.star_def, Complex.mul_conj]
+        have e : ω (star (r • x) * (r • x)) = ((Complex.normSq r : ℝ) : ℂ) * ω (star x * x) := by
+          rw [star_smul, smul_mul_assoc, mul_smul_comm, smul_smul, map_smul, smul_eq_mul, hr]
+        rw [hrx, hx, e, Complex.re_ofReal_mul, Real.sqrt_mul (Complex.normSq_nonneg r),
+          Complex.normSq_eq_norm_sq, Real.sqrt_sq (norm_nonneg r)] }
+  let _ : InnerProductSpace ℂ A :=
     { c with
       norm_sq_eq_re_inner := fun x => by
-        have h₁ : ‖x‖ ^ 2 = √(RCLike.re (c.inner x x)) ^ 2 := rfl
-        have h₂ : 0 ≤ RCLike.re (c.inner x x) := pos x
-        rw [h₁, Real.sq_sqrt h₂] }
+        have h₁ : ‖x‖ = √((ω (star x * x)).re) := rfl
+        rw [h₁, Real.sq_sqrt (pos x)]
+        rfl }
   exact ⟨{ H := UniformSpace.Completion A
            into := (UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := A)).toLinearMap
            dense := UniformSpace.Completion.denseRange_coe
@@ -981,7 +1013,7 @@ theorem the_rungs_are_independent {K V : Type*} [Field K] [CharZero K] [AddCommG
 end Ground
 
 /-! ## Part XV. Two statements the earlier kernels left: the finest registration, and the symmetry with no finite period.
-The first prints the axiom of choice with excluded middle and the library's finite sets; the second with the numbers. -/
+The first admits the axiom of choice with excluded middle and the library's finite sets; the second with the numbers. -/
 
 section Finest
 variable {n : ℕ} {M : Type*}
@@ -1041,7 +1073,7 @@ theorem the_labels_of_a_full_turn_are_the_integers (χ : ℝ → ℂ) (hd : Diff
   have hE : ∀ x : ℝ, HasDerivAt (fun t : ℝ => Complex.exp (-(c * t))) (Complex.exp (-(c * x)) * (-c)) x := by
     intro x
     have a : HasDerivAt (fun t : ℝ => -(c * (t : ℂ))) (-c) x := by
-      simpa using (((hasDerivAt_id x).ofReal_comp).const_mul c).neg
+      simpa using ((hasDerivAt_id x).ofReal_comp).const_mul (-c)
     exact a.cexp
   have hg : ∀ x : ℝ, HasDerivAt (fun t : ℝ => χ t * Complex.exp (-(c * t))) 0 x := by
     intro x
@@ -1110,7 +1142,7 @@ theorem each_mode_is_a_canonical_pair (m : M) (f : (M → ℕ) → K) (o : M →
   rw [the_count_of_a_mode]
   unfold raise lower
   have e : Function.update o m (o m) = o := Function.update_eq_self m o
-  simp [e]; ring
+  simp; ring
 
 /-- DIFFERENT MODES DO NOT DISTURB EACH OTHER: lowering one and raising another may be done in either order. -/
 theorem lowering_one_mode_commutes_with_raising_another (m k : M) (h : m ≠ k) (f : (M → ℕ) → K) :
@@ -1364,7 +1396,7 @@ they are readings with values that commute, they commute, by Part II. -/
 theorem no_proof_decides_whether_a_field_holds_a_commutator :
     (∀ a b : ℚ, a * b = b * a)
     ∧ (∃ a b : Matrix (Fin 2) (Fin 2) ℚ, a * b ≠ b * a) := by
-  refine ⟨mul_comm, !![0, 1; 0, 0], !![0, 0; 1, 0], fun h => ?_⟩
+  refine ⟨mul_comm, Matrix.of ![![0, 1], ![0, 0]], Matrix.of ![![0, 0], ![1, 0]], fun h => ?_⟩
   have e := congrFun (congrFun h 0) 0
   simp [Matrix.mul_apply, Fin.sum_univ_two] at e
 
@@ -1381,7 +1413,7 @@ theorem the_rate_of_the_outside_clock_along_a_ray (m r : ℝ) (h : 2 * m < r) :
   have hne : r - 2 * m ≠ 0 := by linarith
   have a := (hasDerivAt_id r).add ((((hasDerivAt_id r).sub_const (2 * m)).log hne).const_mul (2 * m))
   have e : (1 : ℝ) + 2 * m * (1 / (id r - 2 * m)) = r / (r - 2 * m) := by
-    simp only [id]; field_simp
+    simp only [id]; field_simp; try ring
   rw [e] at a; exact a
 
 /-- THE OUTSIDE CLOCK NEVER REGISTERS THE CROSSING. For a positive mass, the time registered outside for a ray between a
@@ -1411,8 +1443,8 @@ adjoint is the adjoint of the form; the registrations of its observables are on 
 them have commutator one; and no pair of bounded quantities is canonical. -/
 theorem the_hilbert_space_is_subsumed (𝕜 E : Type) [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
     [CompleteSpace E] [Nontrivial E] :
-    (∀ u v : E, (everySpaceWithAnInnerProductIsASpectralSeat : Form 𝕜 E).ip u v = inner u v)
-    ∧ (∀ (T : E →L[𝕜] E) (u v : E), inner ((star T) u) v = (inner u (T v) : 𝕜))
+    (∀ u v : E, (everySpaceWithAnInnerProductIsASpectralSeat : Form 𝕜 E).ip u v = @inner 𝕜 E _ u v)
+    ∧ (∀ (T : E →L[𝕜] E) (u v : E), @inner 𝕜 E _ ((star T) u) v = @inner 𝕜 E _ u (T v))
     ∧ (∀ (T : E →L[𝕜] E), star T = T → ∀ (v : E) (lam : 𝕜), T v = lam • v → v ≠ 0 → star lam = lam)
     ∧ (∀ P Q : E →L[𝕜] E, star P = P → star Q = Q → P * Q - Q * P ≠ 1)
     ∧ (∀ P Q : E →L[𝕜] E, P * Q - Q * P ≠ 1) :=
@@ -1424,435 +1456,117 @@ theorem the_hilbert_space_is_subsumed (𝕜 E : Type) [RCLike 𝕜] [NormedAddCo
 end SPHYS.FieldQuantization
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.FieldQuantization.the_fold_is_a_map_of_rings' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_is_a_map_of_rings
-/-- info: 'SPHYS.FieldQuantization.the_fold_on_readings_is_its_own_inverse' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_on_readings_is_its_own_inverse
-/-- info: 'SPHYS.FieldQuantization.the_constructed_adjoint_is_an_involution' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_constructed_adjoint_is_an_involution
-/-- info: 'SPHYS.FieldQuantization.the_constructed_adjoint_is_additive' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_constructed_adjoint_is_additive
-/-- info: 'SPHYS.FieldQuantization.the_constructed_adjoint_reverses_products' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_constructed_adjoint_reverses_products
-/-- info: 'SPHYS.FieldQuantization.the_fold_and_the_adjoint_of_the_values_commute' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_and_the_adjoint_of_the_values_commute
-/-- info: 'SPHYS.FieldQuantization.a_kept_reading_is_an_observable' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_kept_reading_is_an_observable
-/--
-info: 'SPHYS.FieldQuantization.a_reversed_reading_is_reversed_by_the_adjoint' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_reversed_reading_is_reversed_by_the_adjoint
-/-- info: 'SPHYS.FieldQuantization.the_observables_are_the_kept_readings' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_observables_are_the_kept_readings
-/-- info: 'SPHYS.FieldQuantization.two_reversals_keep' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.two_reversals_keep
-/-- info: 'SPHYS.FieldQuantization.a_reversal_and_a_keeping_reverse' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_reversal_and_a_keeping_reverse
-/-- info: 'SPHYS.FieldQuantization.a_reading_with_its_adjoint_is_an_observable' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_reading_with_its_adjoint_is_an_observable
-/--
-info: 'SPHYS.FieldQuantization.where_the_values_commute_the_readings_commute' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.where_the_values_commute_the_readings_commute
-/-- info: 'SPHYS.FieldQuantization.on_commuting_values_the_identity_is_an_adjoint' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.on_commuting_values_the_identity_is_an_adjoint
-/-- info: 'SPHYS.FieldQuantization.the_product_is_associative' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_product_is_associative
-/-- info: 'SPHYS.FieldQuantization.the_adjoint_reverses_products' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_adjoint_reverses_products
-/-- info: 'SPHYS.FieldQuantization.the_adjoint_is_an_involution' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_adjoint_is_an_involution
-/-- info: 'SPHYS.FieldQuantization.the_fold_is_its_own_inverse_and_its_own_adjoint' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_is_its_own_inverse_and_its_own_adjoint
-/-- info: 'SPHYS.FieldQuantization.the_fold_moves_a_reading_across' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_moves_a_reading_across
-/-- info: 'SPHYS.FieldQuantization.a_reading_commutes_with_the_fold_iff_kept' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_reading_commutes_with_the_fold_iff_kept
-/-- info: 'SPHYS.FieldQuantization.the_observables_with_the_fold' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_observables_with_the_fold
-/-- info: 'SPHYS.FieldQuantization.commutative_iff_the_fold_keeps_every_reading' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.commutative_iff_the_fold_keeps_every_reading
-/--
-info: 'SPHYS.FieldQuantization.the_fold_keeps_every_reading_iff_the_seat_is_all_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_keeps_every_reading_iff_the_seat_is_all_line
-/--
-info: 'SPHYS.FieldQuantization.the_readings_with_the_fold_are_a_ring_with_an_adjoint' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_readings_with_the_fold_are_a_ring_with_an_adjoint
-/--
-info: 'SPHYS.FieldQuantization.the_field_commutes_iff_the_seat_is_all_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_field_commutes_iff_the_seat_is_all_line
-/-- info: 'SPHYS.FieldQuantization.the_constructed_adjoint_is_natural' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_constructed_adjoint_is_natural
-/-- info: 'SPHYS.FieldQuantization.the_field_itself' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_field_itself
-/-- info: 'SPHYS.FieldQuantization.a_canonical_pair_against_a_power' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_canonical_pair_against_a_power
-/-- info: 'SPHYS.FieldQuantization.a_canonical_pair_is_never_nilpotent' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_canonical_pair_is_never_nilpotent
-/-- info: 'SPHYS.FieldQuantization.no_canonical_pair_under_a_trace' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_canonical_pair_under_a_trace
-/-- info: 'SPHYS.FieldQuantization.the_constant_is_a_choice_of_unit' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_constant_is_a_choice_of_unit
-/--
-info: 'SPHYS.FieldQuantization.the_commutator_of_two_observables_is_reversed' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_commutator_of_two_observables_is_reversed
-/--
-info: 'SPHYS.FieldQuantization.two_observables_never_have_commutator_one' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.two_observables_never_have_commutator_one
-/-- info: 'SPHYS.FieldQuantization.the_weyl_form' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_weyl_form
-/-- info: 'SPHYS.FieldQuantization.the_difference_against_the_coordinate' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_difference_against_the_coordinate
-/--
-info: 'SPHYS.FieldQuantization.a_seat_with_a_coordinate_along_its_shift_is_infinite' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_seat_with_a_coordinate_along_its_shift_is_infinite
-/--
-info: 'SPHYS.FieldQuantization.a_finite_seat_has_no_coordinate_along_a_shift' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_finite_seat_has_no_coordinate_along_a_shift
-/-- info: 'SPHYS.FieldQuantization.the_ladder_is_a_canonical_pair' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_ladder_is_a_canonical_pair
-/-- info: 'SPHYS.FieldQuantization.the_count_is_the_product_of_the_ladder' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_count_is_the_product_of_the_ladder
-/-- info: 'SPHYS.FieldQuantization.down_after_up_is_the_count_and_one' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.down_after_up_is_the_count_and_one
-/-- info: 'SPHYS.FieldQuantization.the_step_up_raises_the_count' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_step_up_raises_the_count
-/--
-info: 'SPHYS.FieldQuantization.the_canonical_form_on_the_line' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_canonical_form_on_the_line
-/--
-info: 'SPHYS.FieldQuantization.the_fold_of_the_line_reverses_the_derivative' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_fold_of_the_line_reverses_the_derivative
-/--
-info: 'SPHYS.FieldQuantization.every_map_moves_a_reading_across' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_map_moves_a_reading_across
-/--
-info: 'SPHYS.FieldQuantization.no_canonical_pair_on_a_finite_seat' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_canonical_pair_on_a_finite_seat
-/--
-info: 'SPHYS.FieldQuantization.the_canonical_question_is_decided_by_the_seat' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_canonical_question_is_decided_by_the_seat
-/--
-info: 'SPHYS.FieldQuantization.every_infinite_seat_holds_the_whole_numbers' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_infinite_seat_holds_the_whole_numbers
-/--
-info: 'SPHYS.FieldQuantization.every_infinite_seat_is_a_seat_with_a_count' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_infinite_seat_is_a_seat_with_a_count
-/--
-info: 'SPHYS.FieldQuantization.a_seat_carries_a_count_iff_it_is_infinite' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_seat_carries_a_count_iff_it_is_infinite
-/-- info: 'SPHYS.FieldQuantization.the_ladder_carries_across_a_matching' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_ladder_carries_across_a_matching
-/--
-info: 'SPHYS.FieldQuantization.a_seat_matched_with_a_count_carries_a_canonical_pair' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_seat_matched_with_a_count_carries_a_canonical_pair
-/--
-info: 'SPHYS.FieldQuantization.every_infinite_seat_carries_a_canonical_pair' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_infinite_seat_carries_a_canonical_pair
-/--
-info: 'SPHYS.FieldQuantization.no_canonical_pair_among_the_quantities_of_a_finite_seat' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_canonical_pair_among_the_quantities_of_a_finite_seat
-/--
-info: 'SPHYS.FieldQuantization.a_seat_carries_a_canonical_pair_iff_it_is_infinite' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_seat_carries_a_canonical_pair_iff_it_is_infinite
-/--
-info: 'SPHYS.FieldQuantization.the_ladder_is_adjoint_under_the_weighted_pairing' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_ladder_is_adjoint_under_the_weighted_pairing
-/--
-info: 'SPHYS.FieldQuantization.the_registrations_of_an_observable_are_on_the_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_registrations_of_an_observable_are_on_the_line
-/--
-info: 'SPHYS.FieldQuantization.states_with_different_registrations_are_orthogonal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.states_with_different_registrations_are_orthogonal
-/--
-info: 'SPHYS.FieldQuantization.the_form_of_the_seat_is_the_inner_product' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_form_of_the_seat_is_the_inner_product
-/--
-info: 'SPHYS.FieldQuantization.a_state_that_is_not_zero_has_a_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_state_that_is_not_zero_has_a_norm
-/--
-info: 'SPHYS.FieldQuantization.the_adjoint_of_the_ring_is_the_adjoint_of_the_form' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_adjoint_of_the_ring_is_the_adjoint_of_the_form
-/--
-info: 'SPHYS.FieldQuantization.an_observable_of_a_hilbert_space_is_symmetric_under_its_form' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.an_observable_of_a_hilbert_space_is_symmetric_under_its_form
-/--
-info: 'SPHYS.FieldQuantization.the_registrations_of_an_observable_of_a_hilbert_space_are_on_the_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms SPHYS.FieldQuantization.the_registrations_of_an_observable_of_a_hilbert_space_are_on_the_line
-/--
-info: 'SPHYS.FieldQuantization.states_of_a_hilbert_space_with_different_registrations_are_orthogonal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms SPHYS.FieldQuantization.states_of_a_hilbert_space_with_different_registrations_are_orthogonal
-/--
-info: 'SPHYS.FieldQuantization.the_value_of_an_observable_in_any_state_is_on_the_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_value_of_an_observable_in_any_state_is_on_the_line
-/--
-info: 'SPHYS.FieldQuantization.two_observables_of_a_hilbert_space_never_have_commutator_one' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.two_observables_of_a_hilbert_space_never_have_commutator_one
-/--
-info: 'SPHYS.FieldQuantization.no_canonical_pair_in_a_ring_with_a_norm' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_canonical_pair_in_a_ring_with_a_norm
-/--
-info: 'SPHYS.FieldQuantization.no_canonical_pair_among_the_bounded_quantities_of_a_hilbert_space' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_canonical_pair_among_the_bounded_quantities_of_a_hilbert_space
-/--
-info: 'SPHYS.FieldQuantization.the_ring_acts_with_its_adjoint_the_adjoint_of_the_form' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_ring_acts_with_its_adjoint_the_adjoint_of_the_form
-/--
-info: 'SPHYS.FieldQuantization.an_observable_of_the_ring_is_symmetric_under_the_form' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.an_observable_of_the_ring_is_symmetric_under_the_form
-/--
-info: 'SPHYS.FieldQuantization.the_form_of_a_reading_is_conjugate_symmetric' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_form_of_a_reading_is_conjugate_symmetric
-/--
-info: 'SPHYS.FieldQuantization.the_overlap_is_bounded_by_the_norms' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_overlap_is_bounded_by_the_norms
-/--
-info: 'SPHYS.FieldQuantization.the_states_of_norm_zero_are_carried_into_themselves' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_states_of_norm_zero_are_carried_into_themselves
-/--
-info: 'SPHYS.FieldQuantization.a_ring_with_a_positive_reading_has_a_hilbert_home' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_ring_with_a_positive_reading_has_a_hilbert_home
-/--
-info: 'SPHYS.FieldQuantization.every_registration_of_the_count_is_a_whole_number' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_registration_of_the_count_is_a_whole_number
-/--
-info: 'SPHYS.FieldQuantization.every_whole_number_is_a_registration_of_the_count' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_whole_number_is_a_registration_of_the_count
-/-- info: 'SPHYS.FieldQuantization.the_ladder_has_a_ground_state' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_ladder_has_a_ground_state
-/-- info: 'SPHYS.FieldQuantization.a_ground_state_carries_the_ladder' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_ground_state_carries_the_ladder
-/-- info: 'SPHYS.FieldQuantization.the_count_registers_each_rung' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_count_registers_each_rung
-/-- info: 'SPHYS.FieldQuantization.no_rung_is_empty' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_rung_is_empty
-/--
-info: 'SPHYS.FieldQuantization.the_rungs_are_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_rungs_are_independent
-/--
-info: 'SPHYS.FieldQuantization.assignments_with_the_same_occupation_numbers_are_relabellings' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.assignments_with_the_same_occupation_numbers_are_relabellings
-/--
-info: 'SPHYS.FieldQuantization.the_occupation_numbers_are_the_finest_registration' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_occupation_numbers_are_the_finest_registration
-/--
-info: 'SPHYS.FieldQuantization.the_labels_of_a_full_turn_are_the_integers' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_labels_of_a_full_turn_are_the_integers
-/--
-info: 'SPHYS.FieldQuantization.a_symmetry_with_a_full_turn_gives_its_states_integers' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_symmetry_with_a_full_turn_gives_its_states_integers
-/-- info: 'SPHYS.FieldQuantization.the_count_of_a_mode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_count_of_a_mode
-/--
-info: 'SPHYS.FieldQuantization.each_mode_is_a_canonical_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.each_mode_is_a_canonical_pair
-/--
-info: 'SPHYS.FieldQuantization.lowering_one_mode_commutes_with_raising_another' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.lowering_one_mode_commutes_with_raising_another
-/-- info: 'SPHYS.FieldQuantization.raising_two_modes_commutes' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.raising_two_modes_commutes
-/-- info: 'SPHYS.FieldQuantization.lowering_two_modes_commutes' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.lowering_two_modes_commutes
-/--
-info: 'SPHYS.FieldQuantization.the_energy_is_the_sum_of_the_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_energy_is_the_sum_of_the_counts
-/--
-info: 'SPHYS.FieldQuantization.the_energy_moves_by_the_frequency' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_energy_moves_by_the_frequency
-/--
-info: 'SPHYS.FieldQuantization.the_law_of_motion_of_raising' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_law_of_motion_of_raising
-/--
-info: 'SPHYS.FieldQuantization.the_law_of_motion_of_lowering' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_law_of_motion_of_lowering
-/-- info: 'SPHYS.FieldQuantization.the_energy_of_a_mode_is_the_count_and_a_half' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_energy_of_a_mode_is_the_count_and_a_half
-/--
-info: 'SPHYS.FieldQuantization.the_mirror_of_the_quanta_is_its_own_inverse' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_mirror_of_the_quanta_is_its_own_inverse
-/--
-info: 'SPHYS.FieldQuantization.the_mirror_exchanges_the_two_polarisations' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_mirror_exchanges_the_two_polarisations
-/--
-info: 'SPHYS.FieldQuantization.the_energy_is_kept_by_the_mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_energy_is_kept_by_the_mirror
-/--
-info: 'SPHYS.FieldQuantization.a_seat_is_infinite_iff_a_reading_takes_every_whole_number' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_seat_is_infinite_iff_a_reading_takes_every_whole_number
-/--
-info: 'SPHYS.FieldQuantization.on_a_finite_seat_every_reading_takes_finitely_many_values' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.on_a_finite_seat_every_reading_takes_finitely_many_values
-/--
-info: 'SPHYS.FieldQuantization.no_proof_decides_the_seat' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_proof_decides_the_seat
-/--
-info: 'SPHYS.FieldQuantization.no_value_of_the_constant_is_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_value_of_the_constant_is_forced
-/-- info: 'SPHYS.FieldQuantization.the_count_has_no_canonical_partner' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_count_has_no_canonical_partner
-/--
-info: 'SPHYS.FieldQuantization.a_reading_kept_by_the_joint_step_is_its_own_history' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_reading_kept_by_the_joint_step_is_its_own_history
-/--
-info: 'SPHYS.FieldQuantization.every_history_is_a_reading_kept_by_the_joint_step' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.every_history_is_a_reading_kept_by_the_joint_step
-/-- info: 'SPHYS.FieldQuantization.a_law_kept_by_every_map_prefers_no_slicing' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_law_kept_by_every_map_prefers_no_slicing
-/-- info: 'SPHYS.FieldQuantization.a_record_may_carry_its_own_slicing' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.a_record_may_carry_its_own_slicing
-/--
-info: 'SPHYS.FieldQuantization.no_proof_decides_whether_a_field_holds_a_commutator' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.no_proof_decides_whether_a_field_holds_a_commutator
-/--
-info: 'SPHYS.FieldQuantization.the_rate_of_the_outside_clock_along_a_ray' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_rate_of_the_outside_clock_along_a_ray
-/--
-info: 'SPHYS.FieldQuantization.the_outside_clock_never_registers_the_crossing' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_outside_clock_never_registers_the_crossing
-/--
-info: 'SPHYS.FieldQuantization.the_hilbert_space_is_subsumed' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.FieldQuantization.the_hilbert_space_is_subsumed
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard none SPHYS.FieldQuantization.the_fold_is_a_map_of_rings
+#axiom_guard nochoice SPHYS.FieldQuantization.the_fold_on_readings_is_its_own_inverse
+#axiom_guard nochoice SPHYS.FieldQuantization.the_constructed_adjoint_is_an_involution
+#axiom_guard nochoice SPHYS.FieldQuantization.the_constructed_adjoint_is_additive
+#axiom_guard nochoice SPHYS.FieldQuantization.the_constructed_adjoint_reverses_products
+#axiom_guard none SPHYS.FieldQuantization.the_fold_and_the_adjoint_of_the_values_commute
+#axiom_guard nochoice SPHYS.FieldQuantization.a_kept_reading_is_an_observable
+#axiom_guard nochoice SPHYS.FieldQuantization.a_reversed_reading_is_reversed_by_the_adjoint
+#axiom_guard nochoice SPHYS.FieldQuantization.the_observables_are_the_kept_readings
+#axiom_guard nochoice SPHYS.FieldQuantization.two_reversals_keep
+#axiom_guard nochoice SPHYS.FieldQuantization.a_reversal_and_a_keeping_reverse
+#axiom_guard nochoice SPHYS.FieldQuantization.a_reading_with_its_adjoint_is_an_observable
+#axiom_guard nochoice SPHYS.FieldQuantization.where_the_values_commute_the_readings_commute
+#axiom_guard none SPHYS.FieldQuantization.on_commuting_values_the_identity_is_an_adjoint
+#axiom_guard nochoice SPHYS.FieldQuantization.the_product_is_associative
+#axiom_guard nochoice SPHYS.FieldQuantization.the_adjoint_reverses_products
+#axiom_guard nochoice SPHYS.FieldQuantization.the_adjoint_is_an_involution
+#axiom_guard nochoice SPHYS.FieldQuantization.the_fold_is_its_own_inverse_and_its_own_adjoint
+#axiom_guard nochoice SPHYS.FieldQuantization.the_fold_moves_a_reading_across
+#axiom_guard nochoice SPHYS.FieldQuantization.a_reading_commutes_with_the_fold_iff_kept
+#axiom_guard none SPHYS.FieldQuantization.the_observables_with_the_fold
+#axiom_guard nochoice SPHYS.FieldQuantization.commutative_iff_the_fold_keeps_every_reading
+#axiom_guard standard SPHYS.FieldQuantization.the_fold_keeps_every_reading_iff_the_seat_is_all_line
+#axiom_guard nochoice SPHYS.FieldQuantization.the_readings_with_the_fold_are_a_ring_with_an_adjoint
+#axiom_guard standard SPHYS.FieldQuantization.the_field_commutes_iff_the_seat_is_all_line
+#axiom_guard nochoice SPHYS.FieldQuantization.the_constructed_adjoint_is_natural
+#axiom_guard nochoice SPHYS.FieldQuantization.the_field_itself
+#axiom_guard nochoice SPHYS.FieldQuantization.a_canonical_pair_against_a_power
+#axiom_guard nochoice SPHYS.FieldQuantization.a_canonical_pair_is_never_nilpotent
+#axiom_guard nochoice SPHYS.FieldQuantization.no_canonical_pair_under_a_trace
+#axiom_guard nochoice SPHYS.FieldQuantization.the_constant_is_a_choice_of_unit
+#axiom_guard standard SPHYS.FieldQuantization.the_commutator_of_two_observables_is_reversed
+#axiom_guard standard SPHYS.FieldQuantization.two_observables_never_have_commutator_one
+#axiom_guard none SPHYS.FieldQuantization.the_weyl_form
+#axiom_guard nochoice SPHYS.FieldQuantization.the_difference_against_the_coordinate
+#axiom_guard nochoice SPHYS.FieldQuantization.a_seat_with_a_coordinate_along_its_shift_is_infinite
+#axiom_guard standard SPHYS.FieldQuantization.a_finite_seat_has_no_coordinate_along_a_shift
+#axiom_guard nochoice SPHYS.FieldQuantization.the_ladder_is_a_canonical_pair
+#axiom_guard nochoice SPHYS.FieldQuantization.the_count_is_the_product_of_the_ladder
+#axiom_guard none SPHYS.FieldQuantization.down_after_up_is_the_count_and_one
+#axiom_guard none SPHYS.FieldQuantization.the_step_up_raises_the_count
+#axiom_guard standard SPHYS.FieldQuantization.the_canonical_form_on_the_line
+#axiom_guard standard SPHYS.FieldQuantization.the_fold_of_the_line_reverses_the_derivative
+#axiom_guard standard SPHYS.FieldQuantization.every_map_moves_a_reading_across
+#axiom_guard standard SPHYS.FieldQuantization.no_canonical_pair_on_a_finite_seat
+#axiom_guard standard SPHYS.FieldQuantization.the_canonical_question_is_decided_by_the_seat
+#axiom_guard standard SPHYS.FieldQuantization.every_infinite_seat_holds_the_whole_numbers
+#axiom_guard standard SPHYS.FieldQuantization.every_infinite_seat_is_a_seat_with_a_count
+#axiom_guard standard SPHYS.FieldQuantization.a_seat_carries_a_count_iff_it_is_infinite
+#axiom_guard nochoice SPHYS.FieldQuantization.the_ladder_carries_across_a_matching
+#axiom_guard nochoice SPHYS.FieldQuantization.a_seat_matched_with_a_count_carries_a_canonical_pair
+#axiom_guard standard SPHYS.FieldQuantization.every_infinite_seat_carries_a_canonical_pair
+#axiom_guard standard SPHYS.FieldQuantization.no_canonical_pair_among_the_quantities_of_a_finite_seat
+#axiom_guard standard SPHYS.FieldQuantization.a_seat_carries_a_canonical_pair_iff_it_is_infinite
+#axiom_guard standard SPHYS.FieldQuantization.the_ladder_is_adjoint_under_the_weighted_pairing
+#axiom_guard standard SPHYS.FieldQuantization.the_registrations_of_an_observable_are_on_the_line
+#axiom_guard standard SPHYS.FieldQuantization.states_with_different_registrations_are_orthogonal
+#axiom_guard standard SPHYS.FieldQuantization.the_form_of_the_seat_is_the_inner_product
+#axiom_guard standard SPHYS.FieldQuantization.a_state_that_is_not_zero_has_a_norm
+#axiom_guard standard SPHYS.FieldQuantization.the_adjoint_of_the_ring_is_the_adjoint_of_the_form
+#axiom_guard standard SPHYS.FieldQuantization.an_observable_of_a_hilbert_space_is_symmetric_under_its_form
+#axiom_guard standard SPHYS.FieldQuantization.the_registrations_of_an_observable_of_a_hilbert_space_are_on_the_line
+#axiom_guard standard SPHYS.FieldQuantization.states_of_a_hilbert_space_with_different_registrations_are_orthogonal
+#axiom_guard standard SPHYS.FieldQuantization.the_value_of_an_observable_in_any_state_is_on_the_line
+#axiom_guard standard SPHYS.FieldQuantization.two_observables_of_a_hilbert_space_never_have_commutator_one
+#axiom_guard standard SPHYS.FieldQuantization.no_canonical_pair_in_a_ring_with_a_norm
+#axiom_guard standard SPHYS.FieldQuantization.no_canonical_pair_among_the_bounded_quantities_of_a_hilbert_space
+#axiom_guard standard SPHYS.FieldQuantization.the_ring_acts_with_its_adjoint_the_adjoint_of_the_form
+#axiom_guard standard SPHYS.FieldQuantization.an_observable_of_the_ring_is_symmetric_under_the_form
+#axiom_guard standard SPHYS.FieldQuantization.the_form_of_a_reading_is_conjugate_symmetric
+#axiom_guard standard SPHYS.FieldQuantization.the_overlap_is_bounded_by_the_norms
+#axiom_guard standard SPHYS.FieldQuantization.the_states_of_norm_zero_are_carried_into_themselves
+#axiom_guard standard SPHYS.FieldQuantization.a_ring_with_a_positive_reading_has_a_hilbert_home
+#axiom_guard standard SPHYS.FieldQuantization.every_registration_of_the_count_is_a_whole_number
+#axiom_guard standard SPHYS.FieldQuantization.every_whole_number_is_a_registration_of_the_count
+#axiom_guard nochoice SPHYS.FieldQuantization.the_ladder_has_a_ground_state
+#axiom_guard nochoice SPHYS.FieldQuantization.a_ground_state_carries_the_ladder
+#axiom_guard nochoice SPHYS.FieldQuantization.the_count_registers_each_rung
+#axiom_guard nochoice SPHYS.FieldQuantization.no_rung_is_empty
+#axiom_guard standard SPHYS.FieldQuantization.the_rungs_are_independent
+#axiom_guard standard SPHYS.FieldQuantization.assignments_with_the_same_occupation_numbers_are_relabellings
+#axiom_guard standard SPHYS.FieldQuantization.the_occupation_numbers_are_the_finest_registration
+#axiom_guard standard SPHYS.FieldQuantization.the_labels_of_a_full_turn_are_the_integers
+#axiom_guard standard SPHYS.FieldQuantization.a_symmetry_with_a_full_turn_gives_its_states_integers
+#axiom_guard standard SPHYS.FieldQuantization.the_count_of_a_mode
+#axiom_guard standard SPHYS.FieldQuantization.each_mode_is_a_canonical_pair
+#axiom_guard standard SPHYS.FieldQuantization.lowering_one_mode_commutes_with_raising_another
+#axiom_guard standard SPHYS.FieldQuantization.raising_two_modes_commutes
+#axiom_guard standard SPHYS.FieldQuantization.lowering_two_modes_commutes
+#axiom_guard standard SPHYS.FieldQuantization.the_energy_is_the_sum_of_the_counts
+#axiom_guard standard SPHYS.FieldQuantization.the_energy_moves_by_the_frequency
+#axiom_guard standard SPHYS.FieldQuantization.the_law_of_motion_of_raising
+#axiom_guard standard SPHYS.FieldQuantization.the_law_of_motion_of_lowering
+#axiom_guard nochoice SPHYS.FieldQuantization.the_energy_of_a_mode_is_the_count_and_a_half
+#axiom_guard nochoice SPHYS.FieldQuantization.the_mirror_of_the_quanta_is_its_own_inverse
+#axiom_guard nochoice SPHYS.FieldQuantization.the_mirror_exchanges_the_two_polarisations
+#axiom_guard standard SPHYS.FieldQuantization.the_energy_is_kept_by_the_mirror
+#axiom_guard standard SPHYS.FieldQuantization.a_seat_is_infinite_iff_a_reading_takes_every_whole_number
+#axiom_guard standard SPHYS.FieldQuantization.on_a_finite_seat_every_reading_takes_finitely_many_values
+#axiom_guard standard SPHYS.FieldQuantization.no_proof_decides_the_seat
+#axiom_guard standard SPHYS.FieldQuantization.no_value_of_the_constant_is_forced
+#axiom_guard nochoice SPHYS.FieldQuantization.the_count_has_no_canonical_partner
+#axiom_guard nochoice SPHYS.FieldQuantization.a_reading_kept_by_the_joint_step_is_its_own_history
+#axiom_guard nochoice SPHYS.FieldQuantization.every_history_is_a_reading_kept_by_the_joint_step
+#axiom_guard none SPHYS.FieldQuantization.a_law_kept_by_every_map_prefers_no_slicing
+#axiom_guard none SPHYS.FieldQuantization.a_record_may_carry_its_own_slicing
+#axiom_guard standard SPHYS.FieldQuantization.no_proof_decides_whether_a_field_holds_a_commutator
+#axiom_guard standard SPHYS.FieldQuantization.the_rate_of_the_outside_clock_along_a_ray
+#axiom_guard standard SPHYS.FieldQuantization.the_outside_clock_never_registers_the_crossing
+#axiom_guard standard SPHYS.FieldQuantization.the_hilbert_space_is_subsumed

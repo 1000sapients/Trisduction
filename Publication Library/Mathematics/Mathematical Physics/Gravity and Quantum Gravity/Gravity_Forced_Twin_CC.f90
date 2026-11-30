@@ -1,4 +1,5 @@
-! Gravity_Forced_Twin_CC.f90 · numerical twin of SPHYS_Gravity_Forced_CC.lean
+! Gravity_Forced_Twin_CC.f90 · numerical twin of SPHYS_Gravity_Forced_CC.lean and, from edition 2.0.0, of Parts XIV to
+!   XVII of SPHYS_Record_CC.lean
 ! RATIONALE. The first twin of this paper evaluated textbook formulas and compared them with measurements. That shows
 !   general relativity agrees with observation, which was known. This twin is built to discriminate: it integrates
 !   the paths of light and of a planet in the exact solution of the forced law, and beside each it integrates rival
@@ -25,13 +26,32 @@
 !   Measured inputs: GM of the Sun 1.32712440018e20 m**3/s**2, c = 299792458 m/s, solar radius 6.957e8 m;
 !   gamma = 0.9998 +- 0.0004 from radio deflection (Shapiro et al. 2004); Mercury's semi-major axis 5.7909e10 m,
 !   eccentricity 0.2056, period 87.969 days; observed advance 42.98 +- 0.04 arcsec a century (Will 2014).
+!   D. Edition 2.0.0. The postulate of gravity at the experiment proposed by Bose and coauthors: two masses of
+!      1e-14 kg, each split by 2h = 250 micrometres in its own interferometer, centres d = 450 micrometres apart, for
+!      tau = 2.5 s, K = G m**2 tau / hbar, each pair of places at distance r taking the Newtonian phase K / r (the static
+!      limit of the retarded potential, read). D1 builds mass one's phase from mass two four ways from the positions of
+!      the branches: the postulate (mass two's source at its registered centre), the mean field (mass two's source
+!      spread over its branches with their weights), quantized gravity, which is also the first edition's reading
+!      (each of the four branch pairs takes the phase of its own distance, mass one's coherence and the concurrence of
+!      the pair read from the resulting state), and conditional gravity (an isolated superposed mass sources
+!      nothing); the twist of each joint reading, u(0,0) u(1,1) - u(0,1) u(1,0), is printed beside it. D2 registers
+!      mass two on its branch after the fraction s = 0, 1/2, 1 of the run, averaged over the two outcomes at equal
+!      weights, and prints the registered run outcome by outcome beside quantized gravity's phase conditioned on the
+!      same outcome. D3 splits one mass across three levels pulled with f, 0 and -f, its source at the average of
+!      their arms taken over all three levels, filled or not, one arm on the source and the other 250 micrometres
+!      away, uniform spheres of radius 1 micrometre and of the radius of a diamond sphere of this mass, and prints the
+!      growth of the phase with the duration of the run. D4 the costs: each run's impulses from the other
+!      mass's source, the average over runs, and the energy of the sources moved by a registration, beside the
+!      bounds the record kernel proves.
 ! CONVENTION. A law agrees when it lies within two printed uncertainties; a rival is excluded beyond five.
 ! RISK. The exact solution integrated here is the one the paper derives in Lean (SPHYS_Schwarzschild_CC.lean and
 !   SPHYS_Birkhoff_CC.lean): 1 - 2m/r, forced by the vacuum law. The equation of the orbit integrated in B and in
 !   the second road of A is a theorem of the first file. The isotropic form, used for the optical index in the
 !   first road of A, is the classical change of radial coordinate and is not formalised. The rival indices and the
 !   rival weights k are standard post-Newtonian forms, entered. What is tested is the forced law's solution
-!   against rivals.
+!   against rivals. In D the Newtonian phase K / r and the binding of two uniform spheres (6/5 at coincidence, the
+!   classical overlap form) are entered; every distance is computed from positions and no formula of the record
+!   kernel's phases is entered.
 ! NON-NEGOTIABLE. Every check compares numbers this program integrated. A rival that passed would be printed FAIL.
 program gravity_forced_twin
   implicit none
@@ -97,8 +117,139 @@ program gravity_forced_twin
   call check('C2 nor is Ric - Scal g, the ratio one to minus one', &
        abs(divlaw(1.0_dp, -1.0_dp, 0.0_dp, 1.0_dp)) > 0.1_dp)
 
+  call part_d()
+
   write(*,'(a,i0,a,i0)') 'checks passed: ', npass, '   failures: ', nfail
 contains
+  ! D. The postulate of gravity at the experiment proposed by Bose and coauthors.
+  subroutine part_d()
+    real(dp), parameter :: g = 6.67430e-11_dp, hbar = 1.054571817e-34_dp, ms = 1.0e-14_dp, tau = 2.5_dp
+    real(dp), parameter :: d = 450.0e-6_dp, h = 125.0e-6_dp, rr = 1.0e-6_dp, dl = 250.0e-6_dp
+    real(dp), parameter :: kb = 1.380649e-23_dp
+    real(dp) :: kk, x1(2), x2(2), src, mf, unsplit, qgph, qgvis, conc, ph(2, 2), twsr, twqg, sw(3), srph(3), srvis(3)
+    real(dp) :: qgsw(3), ph1, ph2, s0, gm2, xl(3), xs, e0, e1, phsr, pdph, qgp, imp(2, 2), worst, avgeq, avgun
+    real(dp) :: pw(2), qw(2), el, er, eav, bimp, ben, runsr(2), runqg(2), rdia, phdia, rate1, ratedia
+    complex(dp) :: psi(2, 2), coh, usr(2, 2), csr, cqg
+    integer :: i, j, l
+    kk = g*ms**2*tau/hbar
+    x1 = [-h, h]; x2 = [d - h, d + h]
+    ! D1: the postulate: mass two's source at its registered centre d, the same for both of mass two's branches
+    src = kk/abs(d - x1(2)) - kk/abs(d - x1(1))
+    mf = 0.5_dp*(kk/abs(x2(1) - x1(2)) - kk/abs(x2(1) - x1(1))) + 0.5_dp*(kk/abs(x2(2) - x1(2)) - kk/abs(x2(2) - x1(1)))
+    do i = 1, 2
+      do j = 1, 2
+        ph(i, j) = kk/abs(x2(j) - x1(i))
+        psi(i, j) = 0.5_dp*exp(cmplx(0.0_dp, ph(i, j), dp))
+        ! the postulate's joint reading: mass one's branch i from mass two's source at d, mass two's branch j from
+        ! mass one's source at 0
+        usr(i, j) = exp(cmplx(0.0_dp, kk/abs(d - x1(i)) + kk/abs(x2(j) - 0.0_dp), dp))
+      end do
+    end do
+    coh = 2.0_dp*(psi(2, 1)*conjg(psi(1, 1)) + psi(2, 2)*conjg(psi(1, 2)))
+    qgph = atan2(aimag(coh), real(coh, dp)); qgvis = abs(coh)
+    conc = 2.0_dp*abs(psi(1, 1)*psi(2, 2) - psi(1, 2)*psi(2, 1))
+    twsr = abs(usr(1, 1)*usr(2, 2) - usr(1, 2)*usr(2, 1))
+    twqg = abs(ph(1, 1) + ph(2, 2) - ph(1, 2) - ph(2, 1))
+    unsplit = kk/abs(d - x1(2)) - kk/abs(d - x1(1))
+    write(*,'(a,f10.6,a,f10.6,a,f10.6,a,f10.6)') '  phase of mass one from mass two: postulate ', src, '; mean field ', &
+         mf, '; quantized gravity ', qgph, '; conditional gravity ', 0.0_dp
+    write(*,'(a,f10.6,a,f10.6,a,es9.2,a,f9.6)') '  quantized gravity: visibility ', qgvis, '; concurrence ', conc, &
+         '; twist of the postulate''s reading ', twsr, '; twist of the four phases read by distance ', twqg
+    write(*,'(a,f10.6,a,f10.6,a,f10.6)') '  change when mass two splits: postulate ', src - unsplit, '; mean field ', &
+         mf - unsplit, '; quantized gravity ', qgph - unsplit
+    call check('D1 the postulate gives 0.211670 rad and no entanglement; quantized gravity entangles at 0.282541', &
+         src > 0.0_dp .and. src < mf .and. abs(mf - qgph) < 1.0e-12_dp .and. conc > 0.1_dp .and. &
+         twsr < 1.0e-14_dp .and. twqg > 1.0e-3_dp .and. abs(src - unsplit) < 1.0e-15_dp)
+    ! D2: mass two registered on its branch after the fraction s of the run; mass one's coherence summed over the
+    ! two registered outcomes; quantized gravity with mass two's cross terms removed at the registration
+    sw = [0.0_dp, 0.5_dp, 1.0_dp]
+    do l = 1, 3
+      s0 = sw(l); csr = (0.0_dp, 0.0_dp); cqg = (0.0_dp, 0.0_dp)
+      do j = 1, 2
+        ph2 = kk/abs(x2(j) - x1(2)) - kk/abs(x2(j) - x1(1))
+        ph1 = kk/abs(d - x1(2)) - kk/abs(d - x1(1))
+        csr = csr + 0.5_dp*exp(cmplx(0.0_dp, s0*ph1 + (1.0_dp - s0)*ph2, dp))
+        cqg = cqg + 2.0_dp*psi(2, j)*conjg(psi(1, j))
+      end do
+      srph(l) = atan2(aimag(csr), real(csr, dp)); srvis(l) = abs(csr); qgsw(l) = atan2(aimag(cqg), real(cqg, dp))
+    end do
+    ! run by run at s = 0: mass two found on branch j; the postulate's source on that branch, and quantized gravity's
+    ! phase of mass one conditioned on the same outcome. RISK: the averaged move hides that each run moves the phase
+    ! up or down; this line prints both, and the check requires the two accounts to agree run by run.
+    do j = 1, 2
+      runsr(j) = kk/abs(x2(j) - x1(2)) - kk/abs(x2(j) - x1(1))
+      runqg(j) = atan2(aimag(psi(2, j)*conjg(psi(1, j))), real(psi(2, j)*conjg(psi(1, j)), dp))
+    end do
+    write(*,'(a,3f10.6)') '  mass two registered after s = 0, 1/2, 1: postulate ', srph
+    write(*,'(a,2f10.6,a,2f10.6)') '    registered at s = 0, run by run, near and far: postulate ', runsr, &
+         '; quantized gravity ', runqg
+    write(*,'(a,3f10.6,a,3f10.6)') '    postulate visibility ', srvis, '; quantized gravity ', qgsw
+    call check('D2 registering mass two moves mass one by 0.070871 rad on average, under the postulate only; ' // &
+         'run by run the two agree', &
+         srph(1) > srph(2) .and. srph(2) > srph(3) .and. abs(srph(1) - mf) < 1.0e-12_dp .and. &
+         abs(srph(3) - src) < 1.0e-12_dp .and. abs(qgsw(1) - qgsw(3)) < 1.0e-15_dp .and. abs(qgsw(2) - qgph) < 1.0e-12_dp &
+         .and. maxval(abs(runsr - runqg)) < 1.0e-12_dp .and. runsr(1) > src .and. runsr(2) < src)
+    ! D3: one mass, three levels pulled with f, 0, -f displacing their arms by dl, 0, -dl; the source at the average
+    gm2 = g*ms**2
+    xl = [dl, 0.0_dp, -dl]; xs = sum(xl)/3.0_dp
+    e0 = bind(gm2, rr, abs(xl(2) - xs)); e1 = bind(gm2, rr, abs(xl(1) - xs))
+    phsr = (e0 - e1)*tau/hbar
+    pdph = g*ms**2*(6.0_dp/(5.0_dp*rr) - 1.0_dp/dl)/hbar*tau
+    qgp = (bind(gm2, rr, 0.0_dp) - bind(gm2, rr, 0.0_dp))*tau/hbar
+    write(*,'(a,f10.3,a,f10.3,a,es9.2)') '  one mass, arms m = 0 and m = +1: postulate ', phsr, &
+         '; energy of Penrose and Diosi times tau / hbar ', pdph, '; quantized gravity ', qgp
+    ! the radius of a uniform sphere of this mass at 3500 kg/m^3; a phase is read modulo a turn, so the phase is read by
+    ! its growth with the duration of the run. RISK: the radius moves the phase by turns; the rate moves by percents.
+    rdia = (3.0_dp*ms/(4.0_dp*acos(-1.0_dp)*3500.0_dp))**(1.0_dp/3.0_dp)
+    phdia = (bind(gm2, rdia, abs(xl(2) - xs)) - bind(gm2, rdia, abs(xl(1) - xs)))*tau/hbar
+    rate1 = phsr/tau; ratedia = phdia/tau
+    write(*,'(a,f10.4,a,f8.4,a,f10.3,a,f10.4)') '    rate over the run (rad/s) at R = 1 um ', rate1, &
+         '; at the radius of a diamond sphere, R (um) ', rdia*1.0e6_dp, ': phase ', phdia, ', rate ', ratedia
+    call check('D3 one mass with an arm on its source takes 189.235 rad; quantized gravity takes none', &
+         abs(phsr - pdph) < 1.0e-9_dp*pdph .and. phsr > 100.0_dp .and. abs(qgp) < 1.0e-12_dp .and. &
+         phdia - phsr > 2.0_dp*acos(-1.0_dp) .and. rate1 > 0.0_dp .and. ratedia > rate1)
+    ! D4: impulses over tau from the other mass's source, in the run that finds mass one at x1(i) and mass two at x2(j)
+    worst = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        imp(i, j) = tau*gm2/(d - x1(i))**2 - tau*gm2/(x2(j) - 0.0_dp)**2
+        worst = max(worst, abs(imp(i, j)))
+      end do
+    end do
+    pw = [0.5_dp, 0.5_dp]; qw = [0.5_dp, 0.5_dp]; avgeq = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        avgeq = avgeq + pw(i)*qw(j)*imp(i, j)
+      end do
+    end do
+    pw = [0.3_dp, 0.7_dp]; qw = [0.6_dp, 0.4_dp]; avgun = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        avgun = avgun + pw(i)*qw(j)*imp(i, j)
+      end do
+    end do
+    el = -gm2/abs(x2(1)) + gm2/d; er = -gm2/abs(x2(2)) + gm2/d; eav = 0.5_dp*(el + er)
+    bimp = 64.0_dp*tau*gm2*h/(9.0_dp*d**3); ben = 4.0_dp*gm2*h**2/(3.0_dp*d**3)
+    write(*,'(a,es10.3,a,es10.3,a,es10.3,a,es10.3)') '  momentum (kg m/s): largest imbalance of a run ', worst, &
+         '; its bound ', bimp, '; average at equal weights ', avgeq, '; at weights 0.3 and 0.6 ', avgun
+    write(*,'(a,es10.3,a,es10.3,a,es10.3,a,es10.3)') '  energy of the sources moved by a registration (J): average ', &
+         eav, '; its bound ', ben, '; at d - h ', el, '; k T ln 2 at 300 K ', kb*300.0_dp*log(2.0_dp)
+    call check('D4 the costs of a registration lie below the bounds the kernel proves, and balance at equal weights', &
+         worst > 0.0_dp .and. worst <= bimp .and. abs(avgeq) < 1.0e-45_dp .and. abs(avgun) <= worst .and. &
+         abs(eav) <= ben .and. eav < 0.0_dp)
+  end subroutine part_d
+  ! The binding of an arm of radius rr to a source of the same mass and radius whose centre is off from its own:
+  ! the classical overlap of two uniform spheres inside contact, two points outside.
+  real(dp) function bind(gm2, rr, off)
+    real(dp), intent(in) :: gm2, rr, off
+    real(dp) :: q
+    q = off/rr
+    if (off <= 2.0_dp*rr) then
+      bind = gm2/rr*(6.0_dp/5.0_dp - q**2/2.0_dp + 3.0_dp*q**3/16.0_dp - q**5/160.0_dp)
+    else
+      bind = gm2/off
+    end if
+  end function bind
   ! gradient of ln n over r, as a factor of the position vector: (d ln n / dr) / r.  gam < 0 selects the exact solution.
   real(dp) function dlnn(mm, gam, r)
     real(dp), intent(in) :: mm, gam, r

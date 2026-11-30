@@ -5,6 +5,24 @@ import Mathlib.Algebra.Star.Basic
 import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.Tactic.Ring
 
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
+
 /-! # SPHYS_Quantization_II_CC.lean · GENERALIZED QUANTIZATION, SECOND KERNEL (26 November 2026, _CC)
 
 RATIONALE. The first kernel proves the theorem for one fold, an involution. This kernel widens it from first
@@ -30,7 +48,8 @@ WHAT IS NOT CLAIMED. No constant is derived. Part IV derives that the labels of 
 RISK. Part II proves that the occupation numbers are kept and where relabelling fixes a configuration. That they
   are the finest registration of the relabellings is proved in SPHYS_Field_Quantization_CC.lean, Part XV, and the
   symmetry with no finite period, which Part IV leaves, is proved there too.
-NON-NEGOTIABLE. No axiom declared, no `sorry`, every cone pinned at the end of the file. -/
+NON-NEGOTIABLE. No axiom declared, no `sorry`, every theorem guarded at the end of the file by the grade of its
+  axioms. -/
 
 set_option autoImplicit false
 
@@ -297,81 +316,28 @@ theorem the_two_helicities_are_two_on_one_energy (w : Wave) (h : w.cross ≠ 0) 
 end SPHYS.QuantizationII
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.QuantizationII.the_orbit_map_is_a_registration' depends on axioms: [Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.the_orbit_map_is_a_registration
-/-- info: 'SPHYS.QuantizationII.every_registration_factors_through_the_orbit_map' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.every_registration_factors_through_the_orbit_map
-/-- info: 'SPHYS.QuantizationII.a_registration_counts_only_if_the_orbit_map_counts' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.a_registration_counts_only_if_the_orbit_map_counts
-/-- info: 'SPHYS.QuantizationII.form_and_witness_put_every_existent_on_the_fixed_set' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.form_and_witness_put_every_existent_on_the_fixed_set
-/-- info: 'SPHYS.QuantizationII.one_moved_existent_ends_every_count' does not depend on any axioms -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.one_moved_existent_ends_every_count
-/--
-info: 'SPHYS.QuantizationII.relabelling_keeps_the_occupation_numbers' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.relabelling_keeps_the_occupation_numbers
-/-- info: 'SPHYS.QuantizationII.fixed_by_every_relabelling_iff_one_mode' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.fixed_by_every_relabelling_iff_one_mode
-/--
-info: 'SPHYS.QuantizationII.the_occupation_numbers_count_only_one_mode' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.the_occupation_numbers_count_only_one_mode
-/--
-info: 'SPHYS.QuantizationII.quanta_in_two_modes_are_many_on_one_occupation' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.quanta_in_two_modes_are_many_on_one_occupation
-/--
-info: 'SPHYS.QuantizationII.an_odd_reading_sums_to_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.an_odd_reading_sums_to_zero
-/-- info: 'SPHYS.QuantizationII.bar_involutive' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.bar_involutive
-/--
-info: 'SPHYS.QuantizationII.matter_with_its_antimatter_is_neutral_as_a_whole' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.matter_with_its_antimatter_is_neutral_as_a_whole
-/--
-info: 'SPHYS.QuantizationII.a_label_of_a_periodic_symmetry_is_a_root_of_one' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.a_label_of_a_periodic_symmetry_is_a_root_of_one
-/--
-info: 'SPHYS.QuantizationII.a_symmetry_of_period_n_has_at_most_n_labels' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.a_symmetry_of_period_n_has_at_most_n_labels
-/--
-info: 'SPHYS.QuantizationII.the_registrations_of_an_observable_are_on_the_line' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.the_registrations_of_an_observable_are_on_the_line
-/--
-info: 'SPHYS.QuantizationII.states_with_different_registrations_are_orthogonal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.states_with_different_registrations_are_orthogonal
-/-- info: 'SPHYS.QuantizationII.parity_involutive' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.parity_involutive
-/-- info: 'SPHYS.QuantizationII.parity_fixed_iff_no_cross' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.parity_fixed_iff_no_cross
-/-- info: 'SPHYS.QuantizationII.parity_keeps_the_energy' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.parity_keeps_the_energy
-/--
-info: 'SPHYS.QuantizationII.every_parity_kept_reading_counts_only_the_plus_waves' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.QuantizationII.every_parity_kept_reading_counts_only_the_plus_waves
-/-- info: 'SPHYS.QuantizationII.the_two_helicities_are_two_on_one_energy' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.QuantizationII.the_two_helicities_are_two_on_one_energy
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard nochoice SPHYS.QuantizationII.the_orbit_map_is_a_registration
+#axiom_guard none SPHYS.QuantizationII.every_registration_factors_through_the_orbit_map
+#axiom_guard none SPHYS.QuantizationII.a_registration_counts_only_if_the_orbit_map_counts
+#axiom_guard none SPHYS.QuantizationII.form_and_witness_put_every_existent_on_the_fixed_set
+#axiom_guard none SPHYS.QuantizationII.one_moved_existent_ends_every_count
+#axiom_guard standard SPHYS.QuantizationII.relabelling_keeps_the_occupation_numbers
+#axiom_guard standard SPHYS.QuantizationII.fixed_by_every_relabelling_iff_one_mode
+#axiom_guard standard SPHYS.QuantizationII.the_occupation_numbers_count_only_one_mode
+#axiom_guard standard SPHYS.QuantizationII.quanta_in_two_modes_are_many_on_one_occupation
+#axiom_guard standard SPHYS.QuantizationII.an_odd_reading_sums_to_zero
+#axiom_guard nochoice SPHYS.QuantizationII.bar_involutive
+#axiom_guard standard SPHYS.QuantizationII.matter_with_its_antimatter_is_neutral_as_a_whole
+#axiom_guard standard SPHYS.QuantizationII.a_label_of_a_periodic_symmetry_is_a_root_of_one
+#axiom_guard standard SPHYS.QuantizationII.a_symmetry_of_period_n_has_at_most_n_labels
+#axiom_guard standard SPHYS.QuantizationII.the_registrations_of_an_observable_are_on_the_line
+#axiom_guard standard SPHYS.QuantizationII.states_with_different_registrations_are_orthogonal
+#axiom_guard nochoice SPHYS.QuantizationII.parity_involutive
+#axiom_guard nochoice SPHYS.QuantizationII.parity_fixed_iff_no_cross
+#axiom_guard nochoice SPHYS.QuantizationII.parity_keeps_the_energy
+#axiom_guard nochoice SPHYS.QuantizationII.every_parity_kept_reading_counts_only_the_plus_waves
+#axiom_guard nochoice SPHYS.QuantizationII.the_two_helicities_are_two_on_one_energy

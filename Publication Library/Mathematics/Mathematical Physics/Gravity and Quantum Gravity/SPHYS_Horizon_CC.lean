@@ -1,5 +1,6 @@
 /-
-SPHYS_Horizon_CC.lean · The Horizon and the Fall. Lean 4.19.0, Mathlib 4.19.0.
+SPHYS_Horizon_CC.lean · The Horizon and the Fall.
+Lean 4.19.0 with Mathlib 4.19.0, and Lean 4.33.1 with Mathlib 0df444a3.
 RATIONALE. The Gravity paper derives the spherical vacuum solution, `f = 1 − 2m/r`, and its free fall. This file adds what
   a clock registers there. Part I: the chart of a falling body is the same geometry as the static chart and is regular
   at every radius above zero, the horizon included; the static chart fails at the horizon. Part II: the falling body
@@ -26,8 +27,8 @@ RISK. The file does not derive the curvature tensor of the solution. That the fa
 NON-NEGOTIABLE. No axiom is declared. No proof is left open. Every hypothesis stands in the statement that uses it.
 SUMMARY RULE. The sentences of this header, and the comment printed above each theorem, are summaries. Each theorem
   states its own conditions in its statement, and where a summary and a statement differ the statement governs.
-BOUNDARY. The values are the real numbers, which the library builds with the axiom of choice. Every kernel line of
-  this file prints it; it enters with the numbers.
+BOUNDARY. The values are the real numbers, which the library builds with the axiom of choice. Every guard of this
+  file admits it; it enters with the numbers.
 -/
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -38,6 +39,24 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+
+open Lean Elab Command in
+/-- THE AXIOM GUARD. `#axiom_guard g n` fails the build unless every axiom the theorem `n` rests on is admitted by the
+grade `g`: `none` admits no axiom, `nochoice` admits `propext` and `Quot.sound`, and `standard` admits those and
+`Classical.choice`. An open proof rests on `sorryAx` and fails every grade. A guard that passes prints nothing, so the
+build is silent. RATIONALE: a pinned `#print axioms` line names the exact set that one toolchain's library uses, and
+the two toolchains this file compiles on, Lean 4.19.0 with Mathlib 4.19.0 and Lean 4.33.1 with Mathlib 0df444a3,
+differ there; the grade is the claim, and it holds on both. -/
+elab "#axiom_guard " g:ident n:ident : command => liftTermElabM do
+  let c ← realizeGlobalConstNoOverloadWithInfo n
+  let ok ← match g.getId.toString with
+    | "none" => pure ([] : List Name)
+    | "nochoice" => pure [``propext, ``Quot.sound]
+    | "standard" => pure [``propext, ``Quot.sound, ``Classical.choice]
+    | s => throwError "unknown grade {s}"
+  for a in ← collectAxioms c do
+    unless ok.contains a do
+      throwError "{c} rests on the axiom {a}, beyond the grade {g.getId}"
 
 namespace SPHYS.Horizon
 
@@ -80,7 +99,7 @@ theorem the_falling_chart_is_regular_at_every_radius (m r : ℝ) (hm : 0 < m) (h
 
 /-- THE STATIC CHART FAILS AT THE HORIZON: its function is zero there. -/
 theorem the_static_chart_fails_at_the_horizon (m : ℝ) (hm : m ≠ 0) : f m (2 * m) = 0 := by
-  unfold f; field_simp
+  unfold f; field_simp; try ring
 
 /-! ## Part II. What the clock of a falling body registers. -/
 
@@ -147,7 +166,7 @@ theorem the_slope_of_the_function (m r : ℝ) (hr : r ≠ 0) : HasDerivAt (f m) 
   have a := ((hasDerivAt_id r).inv hr).const_mul (2 * m)
   have b : HasDerivAt (fun x => (1 : ℝ) - 2 * m * (id x)⁻¹) ((0 : ℝ) - 2 * m * (-(1 : ℝ) / id r ^ 2)) r :=
     HasDerivAt.sub (hasDerivAt_const r (1 : ℝ)) a
-  have e : (0 : ℝ) - 2 * m * (-(1 : ℝ) / id r ^ 2) = 2 * m / r ^ 2 := by simp only [id]; field_simp
+  have e : (0 : ℝ) - 2 * m * (-(1 : ℝ) / id r ^ 2) = 2 * m / r ^ 2 := by simp only [id]; field_simp; try ring
   rw [e] at b
   have g : f m = fun x => (1 : ℝ) - 2 * m * (id x)⁻¹ := by funext x; unfold f; simp only [id]; ring
   rw [g]; exact b
@@ -203,7 +222,7 @@ theorem the_rate_of_the_outside_clock_along_a_ray (m r : ℝ) (h : 2 * m < r) :
   have hne : r - 2 * m ≠ 0 := by linarith
   have a := (hasDerivAt_id r).add ((((hasDerivAt_id r).sub_const (2 * m)).log hne).const_mul (2 * m))
   have e : (1 : ℝ) + 2 * m * (1 / (id r - 2 * m)) = r / (r - 2 * m) := by
-    simp only [id]; field_simp
+    simp only [id]; field_simp; try ring
   rw [e] at a; exact a
 
 /-- THE OUTSIDE CLOCK NEVER REGISTERS THE CROSSING. For a positive mass, the time registered outside for a ray between a
@@ -276,8 +295,8 @@ theorem the_ring_of_light (m r : ℝ) (hr : r ≠ 0) :
       ∧ (2 * (3 * m - r) / r ^ 4 = 0 ↔ r = 3 * m) := by
   constructor
   · have a := (the_slope_of_the_function m r hr).div (hasDerivAt_pow 2 r) (pow_ne_zero 2 hr)
-    convert a using 1
-    unfold f; push_cast; field_simp; ring
+    refine a.congr_deriv ?_
+    unfold f; push_cast; field_simp; try ring
   · rw [div_eq_zero_iff]
     constructor
     · rintro (h | h)
@@ -294,97 +313,32 @@ theorem the_shadow_of_the_solution (m : ℝ) (hm : m ≠ 0) : (3 * m) ^ 2 / f m 
 end SPHYS.Horizon
 
 /-! ## THE CONES, PINNED. A change of any cone fails the build. -/
-/-- info: 'SPHYS.Horizon.the_square_of_the_rate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_square_of_the_rate
-/--
-info: 'SPHYS.Horizon.the_falling_chart_is_the_same_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_falling_chart_is_the_same_geometry
-/--
-info: 'SPHYS.Horizon.the_falling_chart_is_regular_at_every_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_falling_chart_is_regular_at_every_radius
-/--
-info: 'SPHYS.Horizon.the_static_chart_fails_at_the_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_static_chart_fails_at_the_horizon
-/--
-info: 'SPHYS.Horizon.the_falling_body_moves_at_unit_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_falling_body_moves_at_unit_rate
-/--
-info: 'SPHYS.Horizon.the_rate_of_the_fall_obeys_the_radial_equation' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_rate_of_the_fall_obeys_the_radial_equation
-/--
-info: 'SPHYS.Horizon.the_clock_of_the_fall_against_the_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_clock_of_the_fall_against_the_radius
-/-- info: 'SPHYS.Horizon.the_clock_and_the_fall_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_clock_and_the_fall_agree
-/--
-info: 'SPHYS.Horizon.the_falling_body_registers_a_finite_time' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_falling_body_registers_a_finite_time
-/-- info: 'SPHYS.Horizon.the_slope_of_the_function' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_slope_of_the_function
-/--
-info: 'SPHYS.Horizon.the_surface_gravity_of_the_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_surface_gravity_of_the_horizon
-/-- info: 'SPHYS.Horizon.the_area_of_the_horizon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_area_of_the_horizon
-/-- info: 'SPHYS.Horizon.the_first_law_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_first_law_exact
-/--
-info: 'SPHYS.Horizon.the_cap_on_what_a_merger_radiates' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_cap_on_what_a_merger_radiates
-/-- info: 'SPHYS.Horizon.the_cap_is_under_three_tenths' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_cap_is_under_three_tenths
-/--
-info: 'SPHYS.Horizon.the_rate_of_the_outside_clock_along_a_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_rate_of_the_outside_clock_along_a_ray
-/--
-info: 'SPHYS.Horizon.the_outside_clock_never_registers_the_crossing' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_outside_clock_never_registers_the_crossing
-/--
-info: 'SPHYS.Horizon.the_rate_of_the_outside_clock_is_one_over_the_function' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_rate_of_the_outside_clock_is_one_over_the_function
-/--
-info: 'SPHYS.Horizon.near_the_horizon_the_geometry_of_imaginary_time_is_a_plane' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.near_the_horizon_the_geometry_of_imaginary_time_is_a_plane
-/-- info: 'SPHYS.Horizon.the_period_that_closes_the_plane' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_period_that_closes_the_plane
-/--
-info: 'SPHYS.Horizon.the_reciprocal_of_the_period_is_the_surface_gravity_over_two_pi' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_reciprocal_of_the_period_is_the_surface_gravity_over_two_pi
-/--
-info: 'SPHYS.Horizon.the_entropy_is_a_quarter_of_the_area' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_entropy_is_a_quarter_of_the_area
-/--
-info: 'SPHYS.Horizon.the_mass_is_twice_the_temperature_times_the_entropy' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms SPHYS.Horizon.the_mass_is_twice_the_temperature_times_the_entropy
-/-- info: 'SPHYS.Horizon.the_ring_of_light' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_ring_of_light
-/-- info: 'SPHYS.Horizon.the_shadow_of_the_solution' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SPHYS.Horizon.the_shadow_of_the_solution
+
+
+/-! ## The axiom guards. One line for each theorem of the file, its grade the weakest that admits its axioms on both
+    toolchains. The build fails if any theorem rests on an axiom its grade does not admit. -/
+#axiom_guard standard SPHYS.Horizon.the_square_of_the_rate
+#axiom_guard standard SPHYS.Horizon.the_falling_chart_is_the_same_geometry
+#axiom_guard standard SPHYS.Horizon.the_falling_chart_is_regular_at_every_radius
+#axiom_guard standard SPHYS.Horizon.the_static_chart_fails_at_the_horizon
+#axiom_guard standard SPHYS.Horizon.the_falling_body_moves_at_unit_rate
+#axiom_guard standard SPHYS.Horizon.the_rate_of_the_fall_obeys_the_radial_equation
+#axiom_guard standard SPHYS.Horizon.the_clock_of_the_fall_against_the_radius
+#axiom_guard standard SPHYS.Horizon.the_clock_and_the_fall_agree
+#axiom_guard standard SPHYS.Horizon.the_falling_body_registers_a_finite_time
+#axiom_guard standard SPHYS.Horizon.the_slope_of_the_function
+#axiom_guard standard SPHYS.Horizon.the_surface_gravity_of_the_horizon
+#axiom_guard standard SPHYS.Horizon.the_area_of_the_horizon
+#axiom_guard standard SPHYS.Horizon.the_first_law_exact
+#axiom_guard standard SPHYS.Horizon.the_cap_on_what_a_merger_radiates
+#axiom_guard standard SPHYS.Horizon.the_cap_is_under_three_tenths
+#axiom_guard standard SPHYS.Horizon.the_rate_of_the_outside_clock_along_a_ray
+#axiom_guard standard SPHYS.Horizon.the_outside_clock_never_registers_the_crossing
+#axiom_guard standard SPHYS.Horizon.the_rate_of_the_outside_clock_is_one_over_the_function
+#axiom_guard standard SPHYS.Horizon.near_the_horizon_the_geometry_of_imaginary_time_is_a_plane
+#axiom_guard standard SPHYS.Horizon.the_period_that_closes_the_plane
+#axiom_guard standard SPHYS.Horizon.the_reciprocal_of_the_period_is_the_surface_gravity_over_two_pi
+#axiom_guard standard SPHYS.Horizon.the_entropy_is_a_quarter_of_the_area
+#axiom_guard standard SPHYS.Horizon.the_mass_is_twice_the_temperature_times_the_entropy
+#axiom_guard standard SPHYS.Horizon.the_ring_of_light
+#axiom_guard standard SPHYS.Horizon.the_shadow_of_the_solution
