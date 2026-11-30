@@ -39,6 +39,26 @@
 !      sphere of this mass (J1, J2); the momentum each run leaves and the self-pull of a branch (J3); the common force,
 !      over random forces and bases (J4); the registration switch, with the energy of the sources a registration
 !      moves (J5); and the separation of the source rule from the mean field at three splits (J6).
+!   K. One mass, and the scale of the costs: the overlap energy of two uniform spheres by quadrature (K1); one mass of
+!      1e-14 kg with an embedded spin of one, split as m = 0 and m = +1 by 250 micrometres, its source moved by the
+!      average pull of its three levels, under the source rule, the mean field, quantized gravity, two levels and the
+!      collapse of Penrose and Diosi (K2); the largest such phase an atom of rubidium 87 or a neutron could take,
+!      against the energy of the Earth's pull across a centimetre (K3); the imbalance of a run and the energy a
+!      registration moves at four splits against the kernel's bounds, and those bounds at the coherence length of a
+!      kilogram at 300 K (K4); the delay of the switch by the light time (K5); the grains of a diamond, bare nuclei and
+!      nuclei spread over their zero-point motion, the lattice's discreteness and the radius below which the grains
+!      outweigh the continuum (K6); two splits of one body, m = 0 with m = +1 and m = +1 with m = -1, under the trace,
+!      under the average over the filled levels alone, and under the mean field (K7).
+!   L. The frequency rule, the values, the ledger and the law: the protocol of Frauchiger and Renner, its four weights
+!      built from amplitudes and set against random nonnegative ledgers of its sixteen joint records (L1); the
+!      eighteen rays and nine tetrads of the parity proof of Kochen and Specker, every assignment of 0 and 1 tried, and
+!      each tetrad dropped in turn (L2); a unitary and an antiunitary law in C^4 on random pairs of unit vectors,
+!      against a conjugation of one coordinate (L3); one qubit, whose frames admit a weight that is no quadratic
+!      form (L4); and the functions of a seat of points, random linear maps set against the function of each single
+!      point, beside the derivative and the variable on the polynomials, where no single point is read (L5); the
+!      registered protocol of Frauchiger and Renner, its four weights from the mixture of its registered states set
+!      against a table of its sixteen records (L6); and a system of two outcomes carried with a marker, the rule on
+!      the product summed over a frame of the marker against the squared overlap of the system (L7).
 ! NON-NEGOTIABLE. No formula of a theorem is entered as its own check: amplitudes are added as complex numbers and
 !   squared, maxima are found by scanning, tables are drawn by sampling. A check that cannot fail is not counted.
 ! RISKS. Floating point and sampling: tolerances are printed with every check. The generator is not cryptographic and
@@ -59,6 +79,9 @@ program quantum_mechanics_twin
   call part_h()
   call part_i()
   call part_j()
+  call part_k()
+  call part_k_grains()
+  call part_l()
   write (*, '(a, i0, a, i0)') 'checks passed: ', npass, '   failures: ', nfail
 contains
 
@@ -1112,6 +1135,604 @@ contains
       abs(rat(3) * (d / hs(3)) ** 2 - 3.0_dp) < 0.01_dp, &
       'J6 the separation vanishes as 3 (h/d)^2: the test needs a split comparable to the distance')
   end subroutine part_j
+
+  real(dp) function overlap_quad(sig)
+    ! The binding of two uniform spheres of unit radius and unit mass whose centres are sig apart, in units of
+    ! G m^2 / R: the midpoint rule over the second sphere, in spherical shells about its centre, of the potential of
+    ! the first, (3 - r^2)/2 inside and 1/r outside (Gauss). No polynomial of the overlap is entered.
+    real(dp), intent(in) :: sig
+    integer, parameter :: nr = 600, nc = 600
+    integer :: i, j
+    real(dp) :: rp, cmu, r, phi, acc
+    acc = 0.0_dp
+    do i = 1, nr
+      rp = (i - 0.5_dp) / nr
+      do j = 1, nc
+        cmu = -1.0_dp + 2.0_dp * (j - 0.5_dp) / nc
+        r = sqrt(max(rp ** 2 + sig ** 2 + 2.0_dp * rp * sig * cmu, 0.0_dp))
+        if (r <= 1.0_dp) then
+          phi = 0.5_dp * (3.0_dp - r ** 2)
+        else
+          phi = 1.0_dp / r
+        end if
+        acc = acc + rp ** 2 * phi
+      end do
+    end do
+    overlap_quad = 1.5_dp * acc * (1.0_dp / nr) * (2.0_dp / nc)
+  end function overlap_quad
+
+  real(dp) function bind(gm2, rr, off)
+    ! The binding of an arm of radius rr to a source of the same mass and radius whose centre is off from its own.
+    real(dp), intent(in) :: gm2, rr, off
+    if (off <= 2.0_dp * rr) then
+      bind = gm2 / rr * overlap_quad(off / rr)
+    else
+      bind = gm2 / off
+    end if
+  end function bind
+
+  subroutine part_k()
+    real(dp), parameter :: g = 6.67430e-11_dp, hbar = 1.054571817e-34_dp, m = 1.0e-14_dp, tau = 2.5_dp
+    real(dp), parameter :: d = 450.0e-6_dp, h = 125.0e-6_dp, rr = 1.0e-6_dp, dl = 250.0e-6_dp
+    real(dp), parameter :: amu = 1.66053906660e-27_dp, kb = 1.380649e-23_dp, c = 299792458.0_dp
+    real(dp) :: q(4), sg(4), poly(4), gm2, xl(3), xs, e0, e1, phsr, pdph, mfh, mf3, qgp, x2l(2), x2s, tl1, tl2
+    real(dp) :: rdia, phdia, ph101, fpull, drift, mrb, rnrb, erb, mn, rn, en, egrb, egn, lam, re
+    real(dp) :: hs(4), imp, bimp, en2, ben, ratm(4), rate(4), kk, x1(2), x2(2), src, reg, dc, dlt, ca, cb, sa, sb
+    real(dp) :: imps(2, 2), worst, avgun, pw(2), qw(2)
+    complex(dp) :: za, zb
+    integer :: l, i, j
+    logical :: okb
+    ! K1. the overlap energy by quadrature at centres 0, 1, 2 and 3 radii apart
+    sg = [0.0_dp, 1.0_dp, 2.0_dp, 3.0_dp]
+    do l = 1, 4
+      q(l) = overlap_quad(sg(l))
+    end do
+    poly(1:3) = 6.0_dp / 5.0_dp - sg(1:3) ** 2 / 2.0_dp + 3.0_dp * sg(1:3) ** 3 / 16.0_dp - sg(1:3) ** 5 / 160.0_dp
+    poly(4) = 1.0_dp / sg(4)
+    write (*, '(a, 4f10.6, a, es9.2)') '  overlap energy by quadrature at 0, 1, 2, 3 radii (G m^2 / R) ', q, &
+      '; largest gap to the classical form ', maxval(abs(q - poly))
+    call check(maxval(abs(q - poly)) < 1.0e-5_dp .and. q(1) > q(2) .and. q(2) > q(3) .and. q(3) > q(4), &
+      'K1 an arm on its own source is bound by 6/5, deepest; at contact the binding meets that of two points')
+    ! K2. one mass with a spin of one: levels pulled with +f, 0, -f displace their arms by +dl, 0, -dl; the source
+    ! moves with the average, and the arms m = 0 and m = +1 are populated
+    gm2 = g * m ** 2
+    xl = [dl, 0.0_dp, -dl]; xs = sum(xl) / 3.0_dp
+    e0 = bind(gm2, rr, abs(xl(2) - xs)); e1 = bind(gm2, rr, abs(xl(1) - xs))
+    phsr = (e0 - e1) * tau / hbar
+    pdph = g * m ** 2 * (6.0_dp / (5.0_dp * rr) - 1.0_dp / dl) / hbar * tau
+    ! the mean field: the body's own source spread over the two arms with weights w and 1 - w
+    mfh = ((0.5_dp * bind(gm2, rr, 0.0_dp) + 0.5_dp * bind(gm2, rr, dl)) &
+      - (0.5_dp * bind(gm2, rr, dl) + 0.5_dp * bind(gm2, rr, 0.0_dp))) * tau / hbar
+    mf3 = ((0.3_dp * bind(gm2, rr, 0.0_dp) + 0.7_dp * bind(gm2, rr, dl)) &
+      - (0.3_dp * bind(gm2, rr, dl) + 0.7_dp * bind(gm2, rr, 0.0_dp))) * tau / hbar
+    ! quantized gravity: each branch meets only its own mass, at no offset
+    qgp = (bind(gm2, rr, 0.0_dp) - bind(gm2, rr, 0.0_dp)) * tau / hbar
+    ! two levels pulled with +f and -f: arms at +dl/2 and -dl/2, the source at their average
+    x2l = [0.5_dp * dl, -0.5_dp * dl]; x2s = sum(x2l) / 2.0_dp
+    tl1 = (bind(gm2, rr, abs(x2l(1) - x2s)) - bind(gm2, rr, abs(x2l(2) - x2s))) * tau / hbar
+    ! two levels pulled with 0 and +f
+    x2l = [0.0_dp, dl]; x2s = sum(x2l) / 2.0_dp
+    tl2 = (bind(gm2, rr, abs(x2l(1) - x2s)) - bind(gm2, rr, abs(x2l(2) - x2s))) * tau / hbar
+    rdia = (3.0_dp * m / (4.0_dp * pi * 3500.0_dp)) ** (1.0_dp / 3.0_dp)
+    phdia = (bind(gm2, rdia, 0.0_dp) - bind(gm2, rdia, dl)) * tau / hbar
+    ph101 = (bind(gm2, 1.01_dp * rr, 0.0_dp) - bind(gm2, 1.01_dp * rr, dl)) * tau / hbar
+    fpull = gm2 / dl ** 2; drift = 0.5_dp * fpull / m * tau ** 2
+    write (*, '(a, f10.3, a, f10.3, a, f10.3)') '  one mass, arms m = 0 and m = +1: source rule phase ', phsr, &
+      '; Penrose and Diosi energy times tau / hbar ', pdph, '; diamond radius ', phdia
+    write (*, '(a, es9.2, a, f9.4, a, es9.2, a, es9.2, a, es9.2)') '    mean field at equal weights ', mfh, &
+      '; at weights 0.3 and 0.7 ', mf3, '; quantized ', qgp, '; two levels +f, -f ', tl1, '; two levels 0, +f ', tl2
+    write (*, '(a, f8.4, a, es10.3, a, es10.3)') '    radius 1 per cent larger: phase moves by ', ph101 - phsr, &
+      '; pull of the source on the far arm (N) ', fpull, '; its displacement over tau (m) ', drift
+    call check(abs(phsr - pdph) < 1.0e-5_dp * pdph .and. phsr > 100.0_dp .and. abs(mfh) < 1.0e-12_dp .and. &
+      abs(mf3) < phsr .and. abs(mf3) > 1.0_dp .and. abs(qgp) < 1.0e-12_dp .and. abs(tl1) < 1.0e-12_dp .and. &
+      abs(tl2) < 1.0e-12_dp .and. phdia > phsr, &
+      'K2 one mass with an arm on its source takes the collapse energy as a phase; no rival turns it, two levels do not')
+    ! K3. the largest one-mass phase of an atom and of a neutron: one arm on its source, the other far, the mass in a
+    ! nucleus of radius 1.2 fm A^(1/3); against the Earth's pull across one centimetre, m g (0.01 m)
+    mrb = 86.909180527_dp * amu; rnrb = 1.2e-15_dp * 87.0_dp ** (1.0_dp / 3.0_dp)
+    erb = bind(g * mrb ** 2, rnrb, 0.0_dp); egrb = mrb * 9.80665_dp * 0.01_dp
+    mn = 1.67492749804e-27_dp; rn = 0.84e-15_dp
+    en = bind(g * mn ** 2, rn, 0.0_dp); egn = mn * 9.80665_dp * 0.01_dp
+    write (*, '(a, es10.3, a, es9.2, a, es10.3, a, es9.2)') '  rubidium 87: largest one-mass rate (rad/s) ', erb / hbar, &
+      '; share of m g (1 cm) ', erb / egrb, '; neutron ', en / hbar, '; share ', en / egn
+    call check(erb / egrb < 1.0e-18_dp .and. en / egn < 1.0e-18_dp .and. erb / hbar < 1.0e-11_dp, &
+      'K3 no atom or neutron interferometer reaches the rule: its largest one-mass phase is below 1e-11 rad per second')
+    ! K4. the costs at four splits, from positions, against the kernel's bounds, and the bounds at ordinary matter
+    hs = [125.0e-6_dp, 45.0e-6_dp, 4.5e-6_dp, 0.45e-6_dp]
+    okb = .true.
+    do l = 1, 4
+      imp = tau * gm2 / (d - hs(l)) ** 2 - tau * gm2 / (d + hs(l)) ** 2
+      bimp = 64.0_dp * tau * gm2 * hs(l) / (9.0_dp * d ** 3)
+      en2 = -gm2 / d - 0.5_dp * (-gm2 / (d - hs(l)) - gm2 / (d + hs(l)))
+      ben = 4.0_dp * gm2 * hs(l) ** 2 / (3.0_dp * d ** 3)
+      okb = okb .and. imp <= bimp .and. abs(en2) <= ben
+      ratm(l) = (imp / (tau * gm2 / d ** 2)) / (hs(l) / d)
+      rate(l) = (abs(en2) / (gm2 / d)) / (hs(l) / d) ** 2
+    end do
+    ! the drift of unmatched weights against the worst run, from the four runs of J3
+    x1 = [-h, h]; x2 = [d - h, d + h]; worst = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        imps(i, j) = tau * gm2 / (d - x1(i)) ** 2 - tau * gm2 / x2(j) ** 2
+        worst = max(worst, abs(imps(i, j)))
+      end do
+    end do
+    pw = [0.3_dp, 0.7_dp]; qw = [0.6_dp, 0.4_dp]; avgun = 0.0_dp
+    do i = 1, 2
+      do j = 1, 2
+        avgun = avgun + pw(i) * qw(j) * imps(i, j)
+      end do
+    end do
+    lam = hbar / sqrt(1.0_dp * kb * 300.0_dp); re = 6.371e6_dp
+    write (*, '(a, 4f8.4, a, 4f8.4)') '  imbalance share over h/d at splits 250, 90, 9, 0.9 micrometres ', ratm, &
+      '; energy share over (h/d)^2 ', rate
+    write (*, '(a, es10.3, a, es10.3, a, es10.3, a, es10.3)') '    coherence length of 1 kg at 300 K (m) ', lam, &
+      '; bound on a run''s share at the Earth''s radius ', 64.0_dp * lam / (9.0_dp * re), '; on the energy share ', &
+      4.0_dp * lam ** 2 / (3.0_dp * re ** 2), '; drift of weights 0.3, 0.6 over the worst run ', abs(avgun) / worst
+    write (*, '(a, es10.3)') '    bound on the energy a registration moves, two kilograms one metre apart (J) ', &
+      4.0_dp * g * 1.0_dp ** 2 * lam ** 2 / (3.0_dp * 1.0_dp ** 3)
+    call check(okb .and. abs(ratm(4) - 4.0_dp) < 0.01_dp .and. abs(rate(4) - 1.0_dp) < 0.01_dp .and. &
+      abs(avgun) <= worst, &
+      'K4 the costs fall as h and h^2 below the kernel''s bounds; unmatched weights drift less than one run')
+    ! K5. the delay of the switch: mass two registered at half the run, and a light time later
+    kk = g * m ** 2 * tau / hbar
+    src = kk / abs(d - x1(2)) - kk / abs(d - x1(1))
+    reg = 0.5_dp * ((kk / abs(x2(1) - x1(2)) - kk / abs(x2(1) - x1(1))) + (kk / abs(x2(2) - x1(2)) - kk / abs(x2(2) - x1(1))))
+    dc = d / c; dlt = dc / tau
+    za = (0.0_dp, 0.0_dp); zb = (0.0_dp, 0.0_dp)
+    do j = 1, 2
+      ca = kk / abs(x2(j) - x1(2)) - kk / abs(x2(j) - x1(1))
+      za = za + 0.5_dp * exp(cmplx(0.0_dp, 0.5_dp * src + 0.5_dp * ca, dp))
+      zb = zb + 0.5_dp * exp(cmplx(0.0_dp, (0.5_dp + dlt) * src + (0.5_dp - dlt) * ca, dp))
+    end do
+    sa = atan2(aimag(za), real(za, dp)); sb = atan2(aimag(zb), real(zb, dp)); cb = sb - sa
+    write (*, '(a, f8.4, a, es10.3, a, es10.3, a, es10.3)') '  light time across d (ps) ', dc * 1.0e12_dp, &
+      '; its fraction of the run ', dlt, '; the switch moves by (rad) ', cb, '; v/c of the arms ', 2.0_dp * h / tau / c
+    call check(abs(cb - dlt * (src - reg)) < 5.0e-16_dp .and. abs(cb) < 1.0e-13_dp, &
+      'K5 read as a retarded potential, the switch moves by the light time''s fraction of the separation and no more')
+  end subroutine part_k
+
+  subroutine part_k_grains()
+    ! K6 and K7: the grains of the body, and the empty level. Constants as in part_k; carbon 12 for the grains.
+    real(dp), parameter :: g = 6.67430e-11_dp, hbar = 1.054571817e-34_dp, m = 1.0e-14_dp, tau = 2.5_dp
+    real(dp), parameter :: rr = 1.0e-6_dp, dl = 250.0e-6_dp, amu = 1.66053906660e-27_dp, kb = 1.380649e-23_dp
+    real(dp), parameter :: rrms = 2.4702e-15_dp, thd = 2230.0_dp, rhod = 3500.0_dp
+    integer, parameter :: ns = 1000000
+    real(dp) :: mc, nn, ru, sig, q0, gmc2, near, ph, bare, smr, smrs, acc, x(3), y(3), u1, u2, dr, aws, alat(3)
+    real(dp) :: s, cont, reff, lat, rx, rat, rcross, ratprev, d101, xl(3), wl(3), xs, ea, eb, gm2, phr(2, 3)
+    real(dp), allocatable :: pts(:, :)
+    integer :: i, j, k, l, np, lc(3), sp, kk
+    logical :: ok
+    mc = 12.0_dp * amu; nn = m / mc; ru = sqrt(5.0_dp / 3.0_dp) * rrms
+    q0 = overlap_quad(0.0_dp); gmc2 = g * mc ** 2
+    near = q0 * g * m ** 2 / rr * tau / hbar
+    ph = (bind(g * m ** 2, rr, 0.0_dp) - bind(g * m ** 2, rr, dl)) * tau / hbar
+    ! bare nuclei: each a uniform sphere of radius sqrt(5/3) r_rms, overlapping its own copy in the source
+    bare = nn * q0 * gmc2 / ru * tau / hbar
+    ! nuclei spread over their zero-point motion: a Gaussian of width sig in each direction (Debye model at T = 0);
+    ! the binding of a grain on its copy is G mc^2 times the mean of 1/|x - y| over independent draws of x and y
+    sig = sqrt(3.0_dp * hbar ** 2 / (4.0_dp * mc * kb * thd))
+    acc = 0.0_dp
+    do i = 1, ns
+      do k = 1, 3
+        u1 = max(rnd(), 1.0e-300_dp); u2 = rnd(); x(k) = sig * sqrt(-2.0_dp * log(u1)) * cos(2.0_dp * pi * u2)
+        u1 = max(rnd(), 1.0e-300_dp); u2 = rnd(); y(k) = sig * sqrt(-2.0_dp * log(u1)) * cos(2.0_dp * pi * u2)
+      end do
+      dr = sqrt(sum((x - y) ** 2)); acc = acc + 1.0_dp / dr
+    end do
+    smrs = nn * gmc2 * (acc / ns) * tau / hbar
+    smr = nn * gmc2 / (sig * sqrt(pi)) * tau / hbar
+    ! the lattice: the binding between different grains of a cubic lattice sphere, summed pair by pair, against the
+    ! continuum of the same count and density; alpha is the shortfall per grain in units of 1 / a_ws
+    lc = [8, 12, 16]; allocate (pts(3, 40000))
+    do l = 1, 3
+      np = 0
+      do i = -lc(l), lc(l)
+        do j = -lc(l), lc(l)
+          do k = -lc(l), lc(l)
+            if (i * i + j * j + k * k <= lc(l) * lc(l)) then
+              np = np + 1; pts(:, np) = [real(i, dp), real(j, dp), real(k, dp)]
+            end if
+          end do
+        end do
+      end do
+      s = 0.0_dp
+      do i = 1, np - 1
+        do j = i + 1, np
+          s = s + 2.0_dp / sqrt(sum((pts(:, i) - pts(:, j)) ** 2))
+        end do
+      end do
+      aws = (3.0_dp / (4.0_dp * pi)) ** (1.0_dp / 3.0_dp); reff = aws * real(np, dp) ** (1.0_dp / 3.0_dp)
+      cont = real(np, dp) ** 2 * q0 / reff
+      alat(l) = (cont - s) * aws / real(np, dp)
+    end do
+    deallocate (pts)
+    aws = rr / nn ** (1.0_dp / 3.0_dp)
+    lat = -alat(3) * gmc2 * nn / aws * tau / hbar
+    ! the radius at diamond density below which the bare grains outweigh the continuum, by scanning
+    rcross = -1.0_dp; ratprev = -1.0_dp
+    do i = 0, 4000
+      rx = 1.0e-9_dp * 10.0_dp ** (i / 1000.0_dp)
+      rat = ((4.0_dp / 3.0_dp) * pi * rx ** 3 * rhod / mc) * gmc2 / ru / (((4.0_dp / 3.0_dp) * pi * rx ** 3 * rhod) ** 2 * g / rx)
+      if (ratprev > 1.0_dp .and. rat <= 1.0_dp) rcross = rx
+      ratprev = rat
+    end do
+    d101 = (bind(g * m ** 2, 1.01_dp * rr, 0.0_dp) - bind(g * m ** 2, 1.01_dp * rr, dl)) * tau / hbar - ph
+    write (*, '(a, es11.4, a, f10.3, a, es10.3)') '  grains of carbon 12 in the body ', nn, &
+      '; continuum phase (rad) ', ph, '; uniform radius of a nucleus (m) ', ru
+    write (*, '(a, f8.5, a, es9.2, a, es10.3, a, es9.2, a, es9.2, a)') '  bare nuclei add (rad) ', bare, &
+      ', a share ', bare / ph, '; zero-point width (m) ', sig, ', spread nuclei add (rad) ', smrs, ' (sampled; Gaussian form ', &
+      smr, ')'
+    write (*, '(a, 3f7.3, a, es10.3, a, f6.2, a, f8.5)') '  lattice shortfall per grain at 8, 12, 16 sites (1/a_ws) ', alat, &
+      '; lattice term (rad) ', lat, '; grains outweigh the continuum below (nm) ', rcross * 1.0e9_dp, &
+      '; a 1 per cent radius moves the phase (rad) ', d101
+    ok = bare > 0.0_dp .and. bare / ph < 1.0e-3_dp .and. abs(smrs / smr - 1.0_dp) < 1.0e-2_dp .and. smrs < bare
+    ok = ok .and. all(alat > 0.5_dp) .and. all(alat < 3.0_dp) .and. abs(lat) < 1.0e-5_dp
+    ok = ok .and. rcross > 1.0e-8_dp .and. rcross < 4.0e-8_dp .and. (bare + abs(lat)) < 0.1_dp * abs(d101)
+    call check(ok, 'K6 the grains move the one-mass phase by under a thousandth, fixed by measured radii, with no cutoff')
+    ! K7: one body, three levels pulled with +f, 0, -f displacing their arms by +dl, 0, -dl; two splits at equal weights,
+    ! split A as m = 0 and m = +1 (levels 2 and 1), split B as m = +1 and m = -1 (levels 1 and 3)
+    gm2 = g * m ** 2; xl = [dl, 0.0_dp, -dl]
+    do sp = 1, 2
+      if (sp == 1) then
+        i = 2; j = 1
+      else
+        i = 1; j = 3
+      end if
+      ! the trace: every level weighed 1/3, filled or empty
+      xs = sum(xl) / 3.0_dp
+      phr(sp, 1) = (bind(gm2, rr, abs(xl(i) - xs)) - bind(gm2, rr, abs(xl(j) - xs))) * tau / hbar
+      ! the rival: the filled levels alone, each weighed 1/2
+      xs = 0.5_dp * (xl(i) + xl(j))
+      phr(sp, 2) = (bind(gm2, rr, abs(xl(i) - xs)) - bind(gm2, rr, abs(xl(j) - xs))) * tau / hbar
+      ! the mean field: the source spread over the two arms with their weights
+      wl = 0.0_dp; wl(i) = 0.5_dp; wl(j) = 0.5_dp; ea = 0.0_dp; eb = 0.0_dp
+      do kk = 1, 3
+        if (wl(kk) > 0.0_dp) then
+          ea = ea + wl(kk) * bind(gm2, rr, abs(xl(i) - xl(kk))); eb = eb + wl(kk) * bind(gm2, rr, abs(xl(j) - xl(kk)))
+        end if
+      end do
+      phr(sp, 3) = (ea - eb) * tau / hbar
+    end do
+    write (*, '(a, 2f10.3, a, 2f8.3, a, 2f8.3)') '  split m = 0 with +1, and +1 with -1 (rad): the trace ', phr(1, 1), &
+      abs(phr(2, 1)), '; the filled levels ', abs(phr(1, 2)), abs(phr(2, 2)), '; the mean field ', abs(phr(1, 3)), abs(phr(2, 3))
+    call check(abs(phr(1, 1) - ph) < 1.0e-9_dp * ph .and. abs(phr(2, 1)) < 1.0e-9_dp .and. maxval(abs(phr(:, 2:3))) < 1.0e-9_dp, &
+      'K7 the empty level parts the trace from every rival on one body: 189 rad on one split, 0 on the other')
+  end subroutine part_k_grains
+
+  subroutine part_l()
+    ! L. The frequency rule, the values, the ledger and the law: Parts XI to XVI of the kernel, run on numbers.
+    call part_l1()
+    call part_l2()
+    call part_l3()
+    call part_l4()
+    call part_l5()
+    call part_l6()
+    call part_l7()
+  end subroutine part_l
+
+  subroutine part_l1()
+    ! L1. The protocol of Frauchiger and Renner on the four states (coin r, record s), index 2 r + s, r = 0 heads and
+    !   s = 0 the down record. The state and the four directions are built from their one-system parts, and each weight
+    !   is an amplitude added up and squared. Then random nonnegative tables of the sixteen joint records
+    !   (r, z, wbar, w), index 8 r + 4 z + 2 wbar + w, are drawn, sparse so that every corner is reached, and the
+    !   halting weight of each is set against the sum of its three certainty weights.
+    real(dp) :: psi(0:3), hd(0:1), tl(0:1), okb(0:1), dn(0:1), up(0:1), okv(0:1), ev(0:3, 4), pr(4), p(0:15)
+    real(dp) :: pa, pb, pc, pd, worst
+    integer :: r, s, k, t, z, wb, w
+    psi = 0.0_dp; psi(0) = 1.0_dp / sqrt(3.0_dp); psi(2) = psi(0); psi(3) = psi(0)
+    hd = [1.0_dp, 0.0_dp]; tl = [0.0_dp, 1.0_dp]; okb = [1.0_dp, -1.0_dp] / sqrt(2.0_dp)
+    dn = [1.0_dp, 0.0_dp]; up = [0.0_dp, 1.0_dp]; okv = [1.0_dp, -1.0_dp] / sqrt(2.0_dp)
+    do r = 0, 1
+      do s = 0, 1
+        ev(2 * r + s, 1) = okb(r) * dn(s); ev(2 * r + s, 2) = hd(r) * up(s)
+        ev(2 * r + s, 3) = tl(r) * okv(s); ev(2 * r + s, 4) = okb(r) * okv(s)
+      end do
+    end do
+    do k = 1, 4
+      pr(k) = dot_product(ev(:, k), psi) ** 2
+    end do
+    worst = -1.0e30_dp
+    do t = 1, 100000
+      do k = 0, 15
+        p(k) = rnd() ** 8
+      end do
+      p = p / sum(p)
+      pa = 0.0_dp; pb = 0.0_dp; pc = 0.0_dp; pd = 0.0_dp
+      do r = 0, 1
+        do z = 0, 1
+          do wb = 0, 1
+            do w = 0, 1
+              k = 8 * r + 4 * z + 2 * wb + w
+              if (z == 0 .and. wb == 0) pa = pa + p(k)
+              if (r == 0 .and. z == 1) pb = pb + p(k)
+              if (r == 1 .and. w == 0) pc = pc + p(k)
+              if (wb == 0 .and. w == 0) pd = pd + p(k)
+            end do
+          end do
+        end do
+      end do
+      worst = max(worst, pd - (pa + pb + pc))
+    end do
+    write (*, '(a, 4f11.7)') '  Frauchiger and Renner, weights of the pairs A, B, C and of the halting pair D', pr
+    write (*, '(a, f10.6, a, f10.7)') '  100000 random ledgers: largest halting weight less the three certainty weights', &
+      worst, '; under the frequency rule', pr(4) - sum(pr(1:3))
+    call check(maxval(abs(pr(1:3))) < 1.0e-15_dp .and. abs(pr(4) - 1.0_dp / 12.0_dp) < 1.0e-15_dp .and. worst <= 0.0_dp, &
+      'L1 the frequency rule gives the halting pair 1/12 and its three certainties 0; no nonnegative ledger does')
+  end subroutine part_l1
+
+  subroutine part_l2()
+    ! L2. The eighteen rays and nine tetrads of block KS4: every pair within a tetrad orthogonal, every ray in exactly
+    !   two tetrads. Then every assignment of 0 and 1 to the rays, all 2^18 of them, is tried against the rule of one 1
+    !   in each tetrad. The rival drops one tetrad, each in turn, and counts the assignments the other eight allow.
+    integer, parameter :: ray(4, 18) = reshape([0, 0, 1, -1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, -1, 0, 0, 1, 0, -1, &
+      0, 1, 0, 0, 0, 1, 0, 1, 1, -1, -1, -1, 1, -1, -1, 1, 1, -1, 0, 0, 1, 0, 0, -1, 1, 0, 0, 0, 1, 0, 0, 1, &
+      1, 0, 1, 0, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1, 1, 1], [4, 18])
+    integer, parameter :: tet(4, 9) = reshape([7, 9, 14, 15, 1, 10, 15, 18, 4, 9, 11, 18, 3, 10, 16, 17, &
+      2, 5, 7, 12, 1, 3, 6, 12, 4, 8, 13, 17, 5, 8, 14, 16, 2, 6, 11, 13], [4, 9])
+    integer :: a, i, j, k, m, nbad, cnt(18), nsol, ndrop(9), ones
+    logical :: good, okt(9)
+    nbad = 0; cnt = 0
+    do k = 1, 9
+      do i = 1, 4
+        cnt(tet(i, k)) = cnt(tet(i, k)) + 1
+        do j = i + 1, 4
+          if (dot_product(ray(:, tet(i, k)), ray(:, tet(j, k))) /= 0) nbad = nbad + 1
+        end do
+      end do
+    end do
+    nsol = 0; ndrop = 0
+    do a = 0, 2 ** 18 - 1
+      do k = 1, 9
+        ones = 0
+        do i = 1, 4
+          if (btest(a, tet(i, k) - 1)) ones = ones + 1
+        end do
+        okt(k) = ones == 1
+      end do
+      if (all(okt)) nsol = nsol + 1
+      do m = 1, 9
+        good = .true.
+        do k = 1, 9
+          if (k /= m .and. .not. okt(k)) good = .false.
+        end do
+        if (good) ndrop(m) = ndrop(m) + 1
+      end do
+    end do
+    write (*, '(a, i0, a, i0, a, i0)') '  18 rays, 9 tetrads: pairs in a tetrad not orthogonal ', nbad, &
+      '; tetrads per ray from ', minval(cnt), ' to ', maxval(cnt)
+    write (*, '(a, i0, a, i0, a, i0)') '  of 262144 assignments of 0 and 1, one 1 in every tetrad: ', nsol, &
+      '; one tetrad dropped (the rival), allowed from ', minval(ndrop), ' to ', maxval(ndrop)
+    call check(nbad == 0 .and. minval(cnt) == 2 .and. maxval(cnt) == 2 .and. nsol == 0 .and. minval(ndrop) > 0, &
+      'L2 no assignment of 0 and 1 to the eighteen rays puts one 1 in every tetrad; drop any one tetrad and some do')
+  end subroutine part_l2
+
+  subroutine part_l3()
+    ! L3. The law of block Wigner on numbers, in C^4: a random unitary U, built by Gram-Schmidt from a random complex
+    !   matrix, and the conjugation K of every coordinate, alone and after U, applied to random pairs of unit vectors,
+    !   the transition probability |<x, y>|^2 read before and after. K is not linear: K(i x) is not i K(x). The rival
+    !   conjugates one coordinate only, a mixed choice of the sign the kernel proves global.
+    integer, parameter :: n = 4
+    complex(dp), parameter :: ci = (0.0_dp, 1.0_dp)
+    complex(dp) :: u(n, n), x(n), y(n), ux(n), uy(n), q(n)
+    real(dp) :: dkeep, drival, p0, nl, nlmin, nlmax
+    integer :: i, j, t
+    do j = 1, n
+      do i = 1, n
+        u(i, j) = crnd()
+      end do
+      do i = 1, j - 1
+        u(:, j) = u(:, j) - dot_product(u(:, i), u(:, j)) * u(:, i)
+      end do
+      u(:, j) = u(:, j) / sqrt(real(dot_product(u(:, j), u(:, j)), dp))
+    end do
+    dkeep = 0.0_dp; drival = 0.0_dp; nlmin = 1.0e30_dp; nlmax = 0.0_dp
+    do t = 1, 100000
+      do i = 1, n
+        x(i) = crnd(); y(i) = crnd()
+      end do
+      x = x / sqrt(real(dot_product(x, x), dp)); y = y / sqrt(real(dot_product(y, y), dp))
+      p0 = abs(dot_product(x, y)) ** 2
+      ux = matmul(u, x); uy = matmul(u, y)
+      dkeep = max(dkeep, abs(abs(dot_product(ux, uy)) ** 2 - p0))
+      dkeep = max(dkeep, abs(abs(dot_product(conjg(x), conjg(y))) ** 2 - p0))
+      ux = matmul(u, conjg(x)); uy = matmul(u, conjg(y))
+      dkeep = max(dkeep, abs(abs(dot_product(ux, uy)) ** 2 - p0))
+      ux = x; uy = y; ux(1) = conjg(x(1)); uy(1) = conjg(y(1))
+      drival = max(drival, abs(abs(dot_product(ux, uy)) ** 2 - p0))
+      q = conjg(ci * x) - ci * conjg(x)
+      nl = sqrt(real(dot_product(q, q), dp))
+      nlmin = min(nlmin, nl); nlmax = max(nlmax, nl)
+    end do
+    write (*, '(a, es10.3, a, f9.6, a, f9.6)') '  100000 random pairs in C^4: largest change of |<x, y>|^2 under U, K and U K', &
+      dkeep, '; |K(i x) - i K(x)| from', nlmin, ' to', nlmax
+    write (*, '(a, f9.5)') '  one coordinate conjugated (the rival): largest change of |<x, y>|^2', drival
+    call check(dkeep < 1.0e-13_dp .and. abs(nlmin - 2.0_dp) < 1.0e-12_dp .and. abs(nlmax - 2.0_dp) < 1.0e-12_dp .and. &
+      drival > 0.1_dp, 'L3 a unitary and an antiunitary law keep every transition probability; a mixed conjugation does not')
+  end subroutine part_l3
+
+  subroutine part_l4()
+    ! L4. Dimension two, where the frame premise does not force the rule. On the unit vectors s of C^2, z(s) the third
+    !   coordinate of the Bloch vector, the weight f(s) = (1 + z^3)/2 is summed over random frames {s, t}, t the unit
+    !   vector perpendicular to s. Every quadratic form <s, rho s> is affine in the Bloch vector, so along a meridian it
+    !   is a + b cos th + c sin th; a scan over a, b and c finds how near the best of them comes to f.
+    complex(dp) :: s(2), tt(2)
+    real(dp) :: nz1, nz2, fsum, worst, best, dev, a, b, c, cs(0:719), sn(0:719), fv(0:719)
+    integer :: t, ia, ib, ic, k
+    worst = 0.0_dp
+    do t = 1, 100000
+      s = [crnd(), crnd()]; s = s / sqrt(real(dot_product(s, s), dp))
+      tt = [-conjg(s(2)), conjg(s(1))]
+      nz1 = abs(s(1)) ** 2 - abs(s(2)) ** 2; nz2 = abs(tt(1)) ** 2 - abs(tt(2)) ** 2
+      fsum = (1.0_dp + nz1 ** 3) / 2.0_dp + (1.0_dp + nz2 ** 3) / 2.0_dp
+      worst = max(worst, abs(fsum - 1.0_dp) + abs(dot_product(s, tt)))
+    end do
+    do k = 0, 719
+      cs(k) = cos(2.0_dp * pi * real(k, dp) / 720.0_dp); sn(k) = sin(2.0_dp * pi * real(k, dp) / 720.0_dp)
+      fv(k) = (1.0_dp + cs(k) ** 3) / 2.0_dp
+    end do
+    best = 1.0e30_dp
+    do ia = 0, 40
+      a = 0.3_dp + 0.01_dp * real(ia, dp)
+      do ib = 0, 150
+        b = 0.005_dp * real(ib, dp)
+        do ic = -20, 20
+          c = 0.01_dp * real(ic, dp)
+          dev = 0.0_dp
+          do k = 0, 719
+            dev = max(dev, abs(fv(k) - (a + b * cs(k) + c * sn(k))))
+            if (dev >= best) exit
+          end do
+          best = min(best, dev)
+        end do
+      end do
+    end do
+    write (*, '(a, es10.3, a, f9.6)') '  one qubit, f = (1 + z^3)/2 on 100000 random frames: largest |f(s) + f(t) - 1|', worst, &
+      '; the nearest quadratic form, by a scan, off by', best
+    call check(worst < 1.0e-14_dp .and. best > 0.12_dp, &
+      'L4 in dimension two a weight sums to one on every frame and is no quadratic form: the premise needs three')
+  end subroutine part_l4
+
+  subroutine part_l5()
+    ! L5. A function of the point has no canonical partner. On a seat of n points, 2 to 8, the functions of the points
+    !   are the vectors of length n, and a function f acts on them by multiplying, point by point. A linear map P of
+    !   them is a random n by n matrix. The commutator P f - f P is applied, by matrix products, to the function of
+    !   each single point x, the vector one at x and zero elsewhere, and read at x, where the identity gives one. Beside it the rival: on the
+    !   polynomials of degree below 12, where no single point is read, the derivative D and the multiplication X by the
+    !   variable are applied to random polynomials as maps of their coefficients, and D X p - X D p is set against p.
+    real(dp) :: pm(8, 8), fv(8), e(8), w(8), at, gap, rv, pc(0:11), xp(0:12), dxp(0:11), dpc(0:10), xdp(0:11)
+    integer :: n, t, i, j, x, k
+    at = 0.0_dp; gap = 1.0e30_dp
+    do t = 1, 10000
+      n = 2 + mod(t, 7)
+      do i = 1, n
+        fv(i) = 2.0_dp * rnd() - 1.0_dp
+        do j = 1, n
+          pm(i, j) = 2.0_dp * rnd() - 1.0_dp
+        end do
+      end do
+      do x = 1, n
+        e = 0.0_dp; e(x) = 1.0_dp
+        w(1:n) = matmul(pm(1:n, 1:n), fv(1:n) * e(1:n)) - fv(1:n) * matmul(pm(1:n, 1:n), e(1:n))
+        at = max(at, abs(w(x)))
+        gap = min(gap, abs(w(x) - e(x)))
+      end do
+    end do
+    rv = 0.0_dp
+    do t = 1, 10000
+      do k = 0, 11
+        pc(k) = 2.0_dp * rnd() - 1.0_dp
+      end do
+      xp = 0.0_dp; xp(1:12) = pc(0:11)
+      do k = 0, 11
+        dxp(k) = real(k + 1, dp) * xp(k + 1)
+      end do
+      do k = 0, 10
+        dpc(k) = real(k + 1, dp) * pc(k + 1)
+      end do
+      xdp = 0.0_dp; xdp(1:11) = dpc(0:10)
+      rv = max(rv, maxval(abs(dxp - xdp - pc)))
+    end do
+    write (*, '(a, es10.3, a, f9.6)') &
+      '  seat of 2 to 8 points, 10000 random linear maps and functions: commutator at the function of each point, read there,'// &
+      ' largest', at, '; least distance from the identity there', gap
+    write (*, '(a, es10.3)') '  polynomials of degree below 12, no point read (the rival): largest |(D X - X D) p - p|', rv
+    call check(at < 1.0e-15_dp .and. gap > 0.999999_dp .and. rv < 1.0e-12_dp, &
+      'L5 no linear map has commutator a nonzero multiple of one with a function of the point; on the polynomials one does')
+  end subroutine part_l5
+
+  subroutine part_l6()
+    ! L6. The registered protocol of Frauchiger and Renner. Each friend's record registered, a run holds coin and record
+    !   in one of the states (h, down), (t, down), (t, up), built as products of one-system vectors, with the weight the
+    !   reversible state gives it. The four pairs are weighed by the rule on that mixture, each an amplitude added up
+    !   and squared. Then the table of the sixteen joint records (r, z, wbar, w) is built: the weight of the registered
+    !   state times the squared amplitude of each outer outcome on its own laboratory, and its four marginals are set
+    !   against the four weights.
+    real(dp) :: psi(0:3), cn(0:1, 0:1), rc(0:1, 0:1), wbd(0:1, 0:1), wd(0:1, 0:1), st(0:3), ev(0:3, 4), pr(4), p(0:15)
+    real(dp) :: q(4), rho
+    integer :: r, s, k, z, wb, w, i, j
+    psi = 0.0_dp; psi(0) = 1.0_dp / sqrt(3.0_dp); psi(2) = psi(0); psi(3) = psi(0)
+    cn(0, :) = [1.0_dp, 0.0_dp]; cn(1, :) = [0.0_dp, 1.0_dp]
+    rc(0, :) = [1.0_dp, 0.0_dp]; rc(1, :) = [0.0_dp, 1.0_dp]
+    wbd(0, :) = [1.0_dp, -1.0_dp] / sqrt(2.0_dp); wbd(1, :) = [1.0_dp, 1.0_dp] / sqrt(2.0_dp)
+    wd(0, :) = [1.0_dp, -1.0_dp] / sqrt(2.0_dp); wd(1, :) = [1.0_dp, 1.0_dp] / sqrt(2.0_dp)
+    do r = 0, 1
+      do s = 0, 1
+        ev(2 * r + s, 1) = wbd(0, r) * rc(0, s); ev(2 * r + s, 2) = cn(0, r) * rc(1, s)
+        ev(2 * r + s, 3) = cn(1, r) * wd(0, s); ev(2 * r + s, 4) = wbd(0, r) * wd(0, s)
+      end do
+    end do
+    pr = 0.0_dp; p = 0.0_dp
+    do r = 0, 1
+      do z = 0, 1
+        do i = 0, 1
+          do j = 0, 1
+            st(2 * i + j) = cn(r, i) * rc(z, j)
+          end do
+        end do
+        rho = dot_product(st, psi) ** 2
+        do k = 1, 4
+          pr(k) = pr(k) + rho * dot_product(ev(:, k), st) ** 2
+        end do
+        do wb = 0, 1
+          do w = 0, 1
+            p(8 * r + 4 * z + 2 * wb + w) = rho * dot_product(wbd(wb, :), cn(r, :)) ** 2 * dot_product(wd(w, :), rc(z, :)) ** 2
+          end do
+        end do
+      end do
+    end do
+    q = 0.0_dp
+    do r = 0, 1
+      do z = 0, 1
+        do wb = 0, 1
+          do w = 0, 1
+            k = 8 * r + 4 * z + 2 * wb + w
+            if (z == 0 .and. wb == 0) q(1) = q(1) + p(k)
+            if (r == 0 .and. z == 1) q(2) = q(2) + p(k)
+            if (r == 1 .and. w == 0) q(3) = q(3) + p(k)
+            if (wb == 0 .and. w == 0) q(4) = q(4) + p(k)
+          end do
+        end do
+      end do
+    end do
+    write (*, '(a, 4f11.7)') '  registered protocol, weights of A, B, C and D by the rule on its mixture', pr
+    write (*, '(a, es10.3, a, f10.7, a, f10.7)') '  its table of the sixteen records: marginals off the weights by', &
+      maxval(abs(q - pr)), '; least cell', minval(p), '; total', sum(p)
+    call check(maxval(abs(q - pr)) < 1.0e-15_dp .and. minval(p) >= 0.0_dp .and. abs(sum(p) - 1.0_dp) < 1.0e-15_dp .and. &
+      abs(pr(4) - 0.25_dp) < 1.0e-15_dp .and. pr(1) > 0.3_dp, &
+      'L6 registered, the protocol weighs its pairs 1/3, 0, 1/3, 1/4, and one table of its records gives them')
+  end subroutine part_l6
+
+  subroutine part_l7()
+    ! L7. A system of two outcomes carried with a marker of two outcomes. On random unit phi and chi of C^2 the state is
+    !   their product on C^4, index 2 i + j. The system is registered along a random unit a; the rule on C^4, the
+    !   squared overlap with the state, is summed over a random frame u0, u1 of the marker, the products a x u0 and
+    !   a x u1 built coordinate by coordinate, and set against |<phi, a>|^2. Beside it the rival: the marker read along
+    !   u0 alone.
+    complex(dp) :: ph(2), ch(2), a(2), u0(2), u1(2), ps(4), s0(4), s1(4)
+    real(dp) :: worst, rival, fa
+    integer :: t, i, j
+    worst = 0.0_dp; rival = 0.0_dp
+    do t = 1, 100000
+      ph = [crnd(), crnd()]; ph = ph / sqrt(real(dot_product(ph, ph), dp))
+      ch = [crnd(), crnd()]; ch = ch / sqrt(real(dot_product(ch, ch), dp))
+      a = [crnd(), crnd()]; a = a / sqrt(real(dot_product(a, a), dp))
+      u0 = [crnd(), crnd()]; u0 = u0 / sqrt(real(dot_product(u0, u0), dp)); u1 = [-conjg(u0(2)), conjg(u0(1))]
+      do i = 1, 2
+        do j = 1, 2
+          ps(2 * (i - 1) + j) = ph(i) * ch(j); s0(2 * (i - 1) + j) = a(i) * u0(j); s1(2 * (i - 1) + j) = a(i) * u1(j)
+        end do
+      end do
+      fa = abs(dot_product(ph, a)) ** 2
+      worst = max(worst, abs(abs(dot_product(ps, s0)) ** 2 + abs(dot_product(ps, s1)) ** 2 - fa))
+      rival = max(rival, abs(abs(dot_product(ps, s0)) ** 2 - fa))
+    end do
+    write (*, '(a, es10.3, a, f9.6)') &
+      '  100000 products phi x chi in C^4: rule summed over a frame of the marker off |<phi, a>|^2 by', &
+      worst, '; the marker read along one direction (the rival) off by up to', rival
+    call check(worst < 1.0e-14_dp .and. rival > 0.5_dp, &
+      'L7 the rule on the product, summed over a frame of the marker, gives a system of two outcomes its squared overlap')
+  end subroutine part_l7
 
   complex(dp) function corr2(psi, a, b)
     ! The expectation <psi| a (x) b |psi> of a joint registration, a on the near system, b on the far, the amplitude
