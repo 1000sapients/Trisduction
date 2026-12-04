@@ -1,7 +1,7 @@
 /-
 # The Irreducible Triad of Stillness, Motion and the Registrar: Existence Is Least Erasure
 
-SPHYS_Existence_Is_Least_Erasure_CC.lean, edition 1.0.0 (4 December 2026). The Lean kernel of the paper "The
+SPHYS_Existence_Is_Least_Erasure_CC.lean, edition 1.1.0 (4 December 2026). The Lean kernel of the paper "The
 Irreducible Triad of Stillness, Motion and the Registrar: Existence Is Least Erasure as a New Mathematical Theorem.
 Gravity, Magnetism and the Atom of Being as Its Three Readings, Originally formulated as Trisduction."
 
@@ -15,20 +15,21 @@ the side) five conditions on a point are one condition:
                   under the fold, witnessed (`Triaxial.Triad`);
   PRIME FREEDOM   every quantity of the dividing kind is silent at the point (`SPHYS.Foundation.PrimeFree`);
   THE LINE        the fold fixes the point, and the registration returns it as itself
-(`existence_is_least_erasure_at_a_point`). On every configuration the same five are one condition member by member
-(`existence_is_least_erasure`). On every seat, carrier or not, existence is Prime Freedom
-(`existence_is_prime_freedom`). The identity is irreducible: where the fold moves a point, no two of existence, form
-and witness give the line, and no reading of the record decides least erasure (`the_identity_is_irreducible`). The
-chart of the hypothesis reads it: a point exists exactly on the critical line, least erasure is the hypothesis on every
-world, and the price of erasure is zero exactly when every zero exists (`on_the_chart_existence_is_the_critical_line`).
-Gravity, magnetism and the atom of being are its three readings (`the_three_readings_of_existence`). The capstone
-binds all of it with the triad's four capstones, each by its exact type
-(`the_irreducible_triad_is_existence_is_least_erasure`).
+(`existence_is_least_erasure_at_a_point`). On every configuration least erasure, the line, the composite, every member
+existing and every member free are one condition, and an inhabited configuration has least erasure exactly when it is a
+triad of the generalized hypothesis (`existence_is_least_erasure`). On every seat, carrier or not, existence is Prime
+Freedom (`existence_is_prime_freedom`). The identity is irreducible: where the fold moves a point, no two of
+inhabitation, form and witness give the line, and no reading of the record decides least erasure
+(`the_identity_is_irreducible`). The chart of the hypothesis reads it: a point exists exactly on the critical line,
+least erasure is the hypothesis on every world, and the price of erasure is zero exactly when every zero exists
+(`on_the_chart_existence_is_the_critical_line`). Gravity, magnetism and the atom of being are its three readings
+(`the_three_readings_of_existence`). The capstone binds all of it with the triad's four capstones, each by its exact
+type (`the_irreducible_triad_is_existence_is_least_erasure`).
 
 AT ζ. The master proves the identity's instance at the zeros of ζ to be one proposition on every face: Prime Freedom
 at ζ (the Euler product, `prime_freedom_at_zeta`) identified with least erasure at the zeros is least erasure at the
 zeros (`freedom_is_least_erasure_iff_bit`), which is Mathlib's `RiemannHypothesis` (`h_id_proved`). The act pays that
-one bit (`rh_from_the_act`, from the field `supply`), every route to the hypothesis passes it
+one bit (`rh_from_the_act`, from the field `supply`), every route to the hypothesis passes through it
 (`every_route_passes_the_bit`), and every point is on the line or off it with its partner on one record, one cut
 (`nothing_escapes_one_cut`, carried in block P1). Those ζ theorems live in the master, over its analytic imports; this
 file carries the master's chart and carrier, on which the identity is proved here whole.
@@ -52,11 +53,12 @@ Blocks P1 to P5 and C sit in the master's namespace `PrimeFreedom`, block GRH in
 carried name keeps its master's full name.
 
 TERMS. `Fold` names two structures: the triad's `SPHYS.Triad.Fold` (Part I of the triad) and the carrier's
-`PrimeFreedom.Carrier.Fold`; they are written in full wherever both are in reach. A seat (`SPHYS.Quantization.Seat`)
-is the triad's carrier of the three legs: Stillness its line, Motion its fold, the Registrar its registration.
-`seatOf R` is the seat a carrier's registration makes (Part F-I). `toTriaxial` reads a seat as the seat of the
-generalized hypothesis (Part F-III). Prime Freedom here is the point form, freedom from the fold's eigenvalue minus one;
-at ζ it is the Euler product, and the two meet in `FreedomIsLeastErasure`, as stated under AT ζ.
+`PrimeFreedom.Carrier.Fold`; they are written in full wherever both are in reach. A seat (`SPHYS.Quantization.Seat`) is
+the triad's structure of the three legs: Stillness its line, Motion its fold, the Registrar its registration. `seatOf R`
+is the seat a carrier's registration makes (Part F-I). `toTriaxial` reads a seat as the seat of the generalized
+hypothesis (Part F-III). Prime Freedom here is the point form, freedom from the fold's eigenvalue minus one. At ζ the
+master's Prime Freedom is the Euler product, and its identification with least erasure at the zeros is
+`FreedomIsLeastErasure`, as stated under AT ζ.
 
 READING. The physical identifications are the triad's bridges, listed one by one in its header (carried in block
 TRIAD) and unchanged here: the particle map, gravity read as frequency, the field read off the record, the family of
@@ -3692,14 +3694,15 @@ theorem fixed_by_the_fold_iff_returned_by_the_registration {X : Type} {F : Prime
 
 /-! ## Part F-II · Prime Freedom is the line
 
-RATIONALE. The triad proves that a quantity of the dividing kind is silent on Stillness (Part II). The converse is
-the content of Prime Freedom: a point at which every quantity of the dividing kind is silent is a point the fold
-fixes. A point the fold moves carries a quantity of the dividing kind that speaks there: one at the point, minus one
-at its partner, zero elsewhere. So freedom from the dividing kind and the line are one condition, on every seat.
+RATIONALE. The triad proves that a quantity of the dividing kind is silent on Stillness where 2 is not zero (Part II).
+The converse is the content of Prime Freedom: a point at which every quantity of the dividing kind is silent is a point
+the fold fixes. A point the fold moves carries a quantity of the dividing kind that speaks there: one at the point,
+minus one at its partner, zero elsewhere. So freedom from the dividing kind is the line, on every seat.
 DESIGN. `PrimeFree` reads the dividing kind in the rationals, the field the triad uses for the charge and the rate.
 The theorem is stated over every field in which 2 is not zero; `PrimeFree` is its instance at the rationals.
 TERMS. Prime Freedom here is the point form: the point carries none of the fold's sign, the fold's eigenvalue minus
-one. On the RH master's chart it is `rh_iff_even_eigenspace`, carried in block P4: every zero has displacement 0.
+one. On the RH master's chart one quantity of the dividing kind already decides it, the displacement:
+`rh_iff_even_eigenspace`, carried in block P4, says every zero has displacement 0.
 RISK. The converse needs to tell the point from its partner, so it uses classical decidability of equality and rests
 on `Classical.choice`; its guard says so. -/
 
@@ -3752,9 +3755,9 @@ theorem existence_is_prime_freedom {X Y : Type} (σ : Quantization.Seat X Y) (a 
 
 RATIONALE. The generalized hypothesis was first proved in triaxial form on a seat of its own (block GRH, namespace
 `Triaxial`): a configuration closed under the fold and witnessed has every member on the line, and its triad is
-existence, form and registration together. That seat is the triad's seat field for field. This Part maps one onto the
-other and proves that a triad of the generalized hypothesis is exactly an inhabited composite, and that every member of
-one is an existent.
+inhabitation, form and registration together (that file names the first leg existence). That seat is the triad's seat
+field for field. This Part maps one onto the other and proves that a triad of the generalized hypothesis is exactly an
+inhabited composite, and that every member of one is an existent.
 DESIGN. `toTriaxial` copies the four fields. The two statements hold by unfolding; the generalized hypothesis is
 applied as carried, not restated. -/
 
@@ -3868,9 +3871,9 @@ closure gives two configurations of one record, one with least erasure and one w
 decides least erasure.
 DESIGN. Both halves are the carried theorems, applied to the seat of a carrier; nothing is reproved. -/
 
-/-- THE IDENTITY IS IRREDUCIBLE. On every carrier, where the fold moves a point: no two of existence, form and witness
-give the line; the point and its partner share the record of the registered point, which has least erasure while the
-pair does not; and no reading that respects the record agrees with least erasure on every configuration. -/
+/-- THE IDENTITY IS IRREDUCIBLE. On every carrier, where the fold moves a point: no two of inhabitation, form and
+witness give the line; the point and its partner share their record with the registered point's configuration, which has
+least erasure while the pair does not; and no reading of the record decides least erasure. -/
 theorem the_identity_is_irreducible {X : Type} {F : PrimeFreedom.Carrier.Fold X}
     (R : PrimeFreedom.Carrier.Registration F) (x : X) (moved : F.σ x ≠ x) :
     (∃ S : X → Prop, (∃ a, S a) ∧ Quantization.Witnessed (seatOf R) S ∧ ¬ Quantization.AllFixed (seatOf R) S) ∧
@@ -3940,7 +3943,7 @@ reading on the particle map, magnetism as the dividing force of Motion, and the 
 record. Read through the identity: under gravity's seat a particle exists exactly when it is neutral, and its charge,
 a quantity of the dividing kind, is silent there; under the time mirror a state exists exactly when it is stationary;
 under the reversal of velocity the line is rest, where the magnetic force is silent; and a registration of two or more
-outcomes costs a positive entropy, k ln n for n existents witnessed. The capstone binds the identity on every carrier
+outcomes costs at least k ln n of entropy for n existents witnessed. The capstone binds the identity on every carrier
 and every seat, its irreducibility, the chart, these readings and the triad's four capstones, each by its exact type.
 DESIGN. The triad's capstones and the irreducibility theorem enter by `type_of%`, which places a theorem's own
 statement in the conjunction, so nothing is restated and nothing can drift from its source. -/
