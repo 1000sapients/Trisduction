@@ -226,6 +226,10 @@ S | 2026-11-24 | cb73471 | SEAT | LIB | Publication Library/Mathematics/Mathemat
 S | 2026-11-24 | cb73471 | SEAT | LIB | Publication Library/Mathematics/Mathematical Physics/The Charges of Matter/The_Charges_of_Matter_as_a_New_Mathematical_Theorem_v1_0_0_CC.md | sha 9cc869bb | doi 10.5281/zenodo.24519057
 S | 2026-11-24 | cb73471 | SEAT | LIB | Publication Library/Mathematics/Mathematical Physics/The Charges of Matter/The_Charges_of_Matter_as_a_New_Mathematical_Theorem_v1_0_0_CC_Journal.pdf | sha 0c622117 | doi 10.5281/zenodo.24519057
 S | 2026-11-24 | 476a2c2 | SEAT | LIB | Publication Library/Mathematics/Millennium Series/No_Second_Sovereign_v1_0_0_CC.lean | no second sovereign v1.0.0_CC, sha a2d600a0, 67 lines, core Lean 4.19.0 standalone, EXIT 0 silent at the Muse seat, pins on no axiom
+S | 2026-12-05 | 4e70f21 | SEAT | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Deduction_Induction_Abduction_and_Epistemic_Completion_by_Trisduction_v2_0_0_CC_Journal.pdf | journal pdf, sha ff2004ed, 27p
+S | 2026-12-05 | 4e70f21 | SEAT | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Trisductive_Completion_Seal_CC.lean | lean kernel, sha 0ff9b286, 1361 lines
+S | 2026-12-05 | 278f350 | SUPERSEDE | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Deduction_Induction_Abduction_and_Epistemic_Completion_by_Trisduction_v2_0_0_CC_Journal.pdf | journal pdf, sha 4b9961c6, 28p, sealed edition
+S | 2026-12-05 | 278f350 | SUPERSEDE | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Trisductive_Completion_Seal_CC.lean | lean kernel, sha aade6b90, 1383 lines, forty pins
 
 ## MAP | regenerated | one line per live path
 # M | REG | path | kind | ver | blob8 | bytes | moved | what
@@ -572,7 +576,7 @@ M | LEDG | publication/PUBLIC_LABEL_MAP.md | md | - | f3ae18a0 | 69005 | 2026-08
 M | LEDG | publication/README.md | md | - | 84744025 | 3035 | 2026-08-28 | PUBLICATION TOOLING
 M | LEDG | publication/label_map.py | py | - | fc2ee753 | 13789 | 2026-08-28 | PUBLIC LABEL MAP ENGINE · protocols/label_map.py
 M | LEDG | publication/trisduction_ledger.json | json | - | 112c4e1c | 174020 | 2026-10-24 | trisduction-unified-permanence-ledger/2
-### LIB | 556
+### LIB | 558
 M | LIB | Publication Library/Artificial Intelligence/Machine Ethics/Criterion and Commandment/Furqan_Criterion_Seal_v1_3_0_CC.lean | lean | v1.3.0-CC | eba44f41 | 173961 | 2026-11-10 | /-
 M | LIB | Publication Library/Artificial Intelligence/Machine Ethics/Criterion and Commandment/SEAL.txt | txt | - | 62d6146b | 1741 | 2026-08-28 | SEAL · The Criterion and the Commandment for AI Substrates
 M | LIB | Publication Library/Artificial Intelligence/Machine Ethics/Criterion and Commandment/The Criterion and the Commandment for AI Substrates - Journal.pdf | pdf | - | 7f5c0eef | 345464 | 2026-08-28 | The Criterion and the Commandment for AI Substrates (42p)
@@ -1079,6 +1083,8 @@ M | LIB | Publication Library/Metaphysics/Comparative Religion/The_Divine_Femini
 M | LIB | Publication Library/Metaphysics/README.md | md | - | c570edc0 | 115 | 2026-08-28 | Metaphysics
 M | LIB | Publication Library/Philosophy/Epistemology/Ground State/Every_Determinate_Verdict_Is_Purchased.md | md | - | 2429d946 | 81064 | 2026-08-28 | Every Determinate Verdict Is Purchased
 M | LIB | Publication Library/Philosophy/Epistemology/Ground State/Every_Determinate_Verdict_Is_Purchased.pdf | pdf | - | 0990c5b6 | 175412 | 2026-08-28 | Every Determinate Verdict Is Purchased (24p)
+M | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Deduction_Induction_Abduction_and_Epistemic_Completion_by_Trisduction_v2_0_0_CC_Journal.pdf | pdf | - | 77dc25db | 259445 | 2026-12-05 | Deduction, Induction, Abduction and Epistemic Completion by Trisduction: Why Twenty-Five Centur…
+M | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Trisductive_Completion_Seal_CC.lean | lean | - | 8ed6dcd3 | 73406 | 2026-12-05 | /-
 M | LIB | Publication Library/Philosophy/Logic and Epistemology/Machine Self-Report/The Master FIO Convergence Document.md | md | - | 42d7799a | 180240 | 2026-08-28 | The Master FIO Convergence Document: What Six Foundation Models Do When Free to Reject Their Ow…
 M | LIB | Publication Library/Philosophy/Logic and Epistemology/Machine Self-Report/The Master FIO Convergence Document.pdf | pdf | - | 40c3c54e | 308165 | 2026-08-28 | The Master FIO Convergence Document: What Six Foundation Models Do When Free to Reject Their Ow…
 M | LIB | Publication Library/Philosophy/Logic and Epistemology/Machine Self-Report/triple_boot.py | py | - | 4c0ad10a | 12537 | 2026-08-28 | -*- coding: utf-8 -*-
