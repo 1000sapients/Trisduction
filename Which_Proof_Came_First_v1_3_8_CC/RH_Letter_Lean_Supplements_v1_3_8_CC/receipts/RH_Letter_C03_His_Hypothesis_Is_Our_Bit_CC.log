@@ -1,0 +1,4 @@
+'RHLetterC03.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC03.BitInDefinition.his_hypothesis_is_our_bit' does not depend on any axioms
+'RHLetterC03.his_hz_is_our_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC03.his_hz_is_the_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]

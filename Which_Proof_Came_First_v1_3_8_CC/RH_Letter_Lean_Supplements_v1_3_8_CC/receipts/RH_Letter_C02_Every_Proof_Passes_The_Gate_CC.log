@@ -1,0 +1,4 @@
+'RHLetterC02.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC02.every_route_passes_the_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC02.any_closed_proof_delivers_the_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC02.no_route_avoids_the_bit' depends on axioms: [propext, Classical.choice, Quot.sound]

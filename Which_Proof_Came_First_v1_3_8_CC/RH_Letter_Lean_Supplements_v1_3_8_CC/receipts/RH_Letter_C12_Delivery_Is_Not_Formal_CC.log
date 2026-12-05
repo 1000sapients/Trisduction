@@ -1,0 +1,11 @@
+'NoFormalDelivery.delivery_is_not_formal' depends on axioms: [propext, Classical.choice, Quot.sound]
+NoFormalDelivery.delivery_is_not_formal : (∀ (S : NoFormalDelivery.Config),
+    NoFormalDelivery.Rec S = S ↔ NoFormalDelivery.Value S) ∧
+  (∀ (S : NoFormalDelivery.Config),
+      NoFormalDelivery.Folded NoFormalDelivery.lineSeat (NoFormalDelivery.Rec S) ∧
+        NoFormalDelivery.Witnessed NoFormalDelivery.lineSeat (NoFormalDelivery.Rec S) ∧
+          NoFormalDelivery.Value (NoFormalDelivery.Rec S)) ∧
+    (¬∀ (S : NoFormalDelivery.Config),
+          NoFormalDelivery.Closed S →
+            (∃ a, S a) → (∀ (a : NoFormalDelivery.Point), S a → 0 < a.re ∧ a.re < 1) → NoFormalDelivery.Value S) ∧
+      NoFormalDelivery.Rec NoFormalDelivery.the_pair ≠ NoFormalDelivery.the_pair

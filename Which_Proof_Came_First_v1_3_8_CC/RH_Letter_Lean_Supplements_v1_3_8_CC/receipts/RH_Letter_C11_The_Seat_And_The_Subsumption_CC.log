@@ -1,0 +1,4 @@
+'BoundChainMathlib.the_seat_iff_rh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BoundChainMathlib.every_proof_of_rh_is_subsumed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BoundChainMathlib.no_corpus_escapes_the_seat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BoundChainMathlib.Alpoge_corpus_is_subsumed' depends on axioms: [propext, Classical.choice, Quot.sound]

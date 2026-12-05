@@ -1,0 +1,6 @@
+'RHLetterC07.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC07.bridge_face_is_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC07.band_face_is_not_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC07.band_face_needs_the_reflection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC07.zeta_zeros_closed_pt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC07.band_iff_rh_through_the_reflection' depends on axioms: [propext, Classical.choice, Quot.sound]

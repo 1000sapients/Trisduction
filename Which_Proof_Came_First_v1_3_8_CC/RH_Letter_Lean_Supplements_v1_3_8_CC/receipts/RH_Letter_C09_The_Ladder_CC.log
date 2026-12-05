@@ -1,0 +1,9 @@
+'ZFCBlockHardened.no_escape' does not depend on any axioms
+'ZFCBlockHardened.blocked_of_defiant_model' does not depend on any axioms
+'ZFCBlockHardened.record_bound_ladder_is_blocked' does not depend on any axioms
+'ZFCBlockHardened.proving_ladder_reads_past_the_record' does not depend on any axioms
+'ZFCBlockHardened.ladder_proof_is_of_both_kinds' does not depend on any axioms
+ZFCBlockHardened.proving_ladder_reads_past_the_record : ∀ (r : ZFCBlockHardened.Row) (T : ZFCBlockHardened.Ladder)
+  (N : ZFCBlockHardened.NormalForm T) (R : ZFCBlockHardened.OnRow r T N),
+  T.Prov N.V →
+    ∀ (m₀ : R.M), R.real m₀ = r.compliant → ¬∀ (m : R.M) (y : r.X), r.Adm y → r.Same (R.real m) y → ∃ m', R.real m' = y

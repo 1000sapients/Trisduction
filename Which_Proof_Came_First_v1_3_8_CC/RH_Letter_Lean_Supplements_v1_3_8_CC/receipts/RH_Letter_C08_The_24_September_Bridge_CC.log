@@ -1,0 +1,8 @@
+'RAChain.rh_of_ra_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RAChain.bridge_iff_rh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RASeatChain.rh_of_ra_seat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RASeatChain.register_bridge_iff_rh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC08.register_bridge_is_the_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC08.register_bridge_is_the_hypothesis_on_the_empty_substrate' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

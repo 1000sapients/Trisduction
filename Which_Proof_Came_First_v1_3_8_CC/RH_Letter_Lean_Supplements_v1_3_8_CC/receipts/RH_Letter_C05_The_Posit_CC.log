@@ -1,0 +1,6 @@
+'RHLetterC05.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC05.cargo_at_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC05.zeta_ra_loop_first_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC05.rh_from_the_cargo_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC05.posit_iff_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC05.h_id_proved' depends on axioms: [propext, Classical.choice, Quot.sound]

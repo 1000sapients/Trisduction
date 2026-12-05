@@ -1,0 +1,3 @@
+'BoundChainMathlib.analytic_target_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BoundChainMathlib.every_route_passes_the_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BoundChainMathlib.physico_formal_supplies_look_back_and_rh' depends on axioms: [propext, Classical.choice, Quot.sound]

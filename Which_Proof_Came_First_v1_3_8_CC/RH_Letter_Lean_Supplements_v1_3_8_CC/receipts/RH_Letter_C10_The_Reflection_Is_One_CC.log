@@ -1,0 +1,5 @@
+'RHLetterC10.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC10.fold_and_point_reflect_alike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC10.both_reflect_across_the_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC10.reflection_fixes_exactly_the_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC10.value_path_is_the_reflection' depends on axioms: [propext, Classical.choice, Quot.sound]

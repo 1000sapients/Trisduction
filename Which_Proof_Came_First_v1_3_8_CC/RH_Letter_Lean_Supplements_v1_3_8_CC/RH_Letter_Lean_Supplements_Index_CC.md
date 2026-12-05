@@ -1,0 +1,27 @@
+# Lean supplements to the letter "Which Completed Proof of the Riemann Hypothesis Came First in Public?"
+
+Thirteen standalone Lean 4 files, one per formal claim of the letter. Each imports Mathlib only (C09 imports nothing), never the RH master, and compiles on its own at **Lean 4.19.0 with Mathlib v4.19.0**. Every file ends in `#print axioms` lines; every receipt prints only `propext`, `Classical.choice` and `Quot.sound`, or no axiom at all. None declares an axiom or uses `sorry`, `admit` or `native_decide`.
+
+Build one file: `lake env lean RH_Letter_C01_Band_Is_The_Hypothesis_CC.lean` inside any Lake project pinned to Mathlib v4.19.0.
+
+| File | Letter claim (where) | Theorems | Source in the record | Axioms |
+|---|---|---|---|---|
+| C01 Band Is The Hypothesis | The band statement is the hypothesis, with no premise (§1, §2 item 3, Box 1, §4 "The form") | `band_iff_hypothesis`, `zeta_zeros_symm` | Statement of b272c46 L12459; proved here directly from Mathlib's completed zeta | 3 standard |
+| C02 Every Proof Passes The Gate | Any proof of the hypothesis yields the bit (§1, Box 1, §4) | `every_route_passes_the_bit`, `no_route_avoids_the_bit` | b272c46 L12602, first conjunct | 3 standard |
+| C03 His Hypothesis Is Our Bit | The archive's `hz` and `RightHalfStripZeroFree` are one proposition; the bit is his theorem (Box 1, §4, ref. 39) | `his_hypothesis_is_our_bit` (chart), `his_hz_is_our_bit`, `his_hz_is_the_hypothesis` | acf5a6b L134 verbatim, plus the Mathlib instance | chart theorem: none; instance: 3 standard |
+| C04 The Final Step | `rh_of_right` is one direction of the October biconditional (§2 item 6, Box 1, §4) | `rh_of_right_statement`, `final_step_is_one_direction_of_the_biconditional` | b272c46 L12459 against RhOfRight.lean L5 | 3 standard |
+| C05 The Posit | The record's value from one declared posit, the bridge, which is the hypothesis as a fixed-point statement; `cargo_at_zeros` with no premise (§1, §4 "The value", Exhibit C) | `zeta_ra_loop_first_leg`, `rh_from_the_cargo_loop`, `cargo_at_zeros`, `posit_iff_bit` | b272c46 L11054 to L11213 verbatim; L11413, L11435. `zeta_ra_loop_first_leg` is the statement first public as the third conjunct of `mathlib_transfer_status` (57a0d81 L11012, 13 October 22:09:13 UTC) | 3 standard |
+| C06 The Premise Discharged By His Theorem | With his theorem in hand, the record's one premise is discharged through its own equivalences (§4 "Equal standing") | `premise_discharged_by_hz`, `rh_through_the_record_from_hz`, `posit_iff_his_hz` | b272c46 block as in C05 | 3 standard |
+| C07 The Bit Is Distinct From The Hypothesis | The bit is a statement distinct from the hypothesis, tied to it by the reflection; the posit is the hypothesis as a fixed-point statement (§1) | `bridge_face_is_uniform`, `band_face_is_not_uniform`, `band_face_needs_the_reflection` | b272c46 block as in C05 | 3 standard |
+| C08 The 24 September Bridge | Mathlib's `RiemannHypothesis` from declared premises on 24 September, the bridge proved equivalent, side premises satisfiable (§2 item 2, Exhibits B and F, ref. 40) | `rh_of_ra_bridge`, `bridge_iff_rh`, `rh_of_ra_seat`, `register_bridge_iff_rh`, `register_bridge_is_the_hypothesis` | 10b596d and eac88f7 verbatim | 3 standard |
+| C09 The Ladder | A ladder carrying a value sentence and a bit sentence proves the one exactly when it proves the other, and reads past the record if it proves the value (§2 item 5) | `no_escape`, `record_bound_ladder_is_blocked`, `proving_ladder_reads_past_the_record` | bc6434f L80 to L244 verbatim, core Lean | none |
+| C10 The Reflection Is One | The value path is one path, the reflection across the critical line through the functional equation (§4 "Equal standing") | `fold_and_point_reflect_alike`, `both_reflect_across_the_line`, `value_path_is_the_reflection` | b272c46 L11060, L11063 | 3 standard |
+| C11 The Seat And The Subsumption | `the_seat_iff_rh` and `Alpoge_corpus_is_subsumed` (§4 "The form", refs. 34, 35) | `the_seat_iff_rh`, `every_proof_of_rh_is_subsumed`, `no_corpus_escapes_the_seat`, `Alpoge_corpus_is_subsumed` | af25e54a, the declarations these theorems need, verbatim | 3 standard |
+| C12 Delivery Is Not Formal | `delivery_is_not_formal`, a theorem about entailment, not about the zeros (§4 "The value", ref. 37) | `delivery_is_not_formal` | 142b5b05, the declarations it needs, verbatim; two import lines adapted to v4.19.0 | 3 standard |
+| C13 The Form, The Gate And The Physical Carrier | `analytic_target_reduction`, the full four-face `every_route_passes_the_bit`, `physico_formal_supplies_look_back_and_rh` (§2 item 3, §4, ref. 33) | the three named | b272c46, the declarations they need, verbatim | 3 standard |
+
+Claims of the letter that are not Lean statements and so have no file: every date, time, count, address and quotation (checked against GitHub's push log, Zenodo's API, X post IDs and the Internet Archive, Appendix Exhibits A to G); and the archive's three closed routes through `hz` (a reading of the archive's source at the mirror commit 54f24d40; the archive builds only on Lean v4.33.1).
+
+C11, C12 and C13 were cut from their masters by `tools/extract_closure.py`, which keeps every declaration the named theorems use, plus the namespace and section structure, and copies each verbatim; the masters' `#guard_msgs` pins are replaced by the `#print axioms` receipt. Compile logs are in `receipts/`.
+
+Gates, logic, screen and criteria are hand-coded by Mohammad F. Islam; the Lean is written by a language model under his direct supervision.

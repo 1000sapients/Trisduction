@@ -1,0 +1,5 @@
+'RHLetterC06.band_iff_hypothesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC06.hz_gives_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC06.premise_discharged_by_hz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC06.rh_through_the_record_from_hz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RHLetterC06.posit_iff_his_hz' depends on axioms: [propext, Classical.choice, Quot.sound]
