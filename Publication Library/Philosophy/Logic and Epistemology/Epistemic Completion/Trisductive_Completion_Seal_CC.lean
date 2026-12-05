@@ -1175,6 +1175,25 @@ theorem twelve_is_a_torsor (p q : Cond) :
 theorem rotation_iff_even (σ : Perm (Fin 4)) : σ ∈ alternatingGroup (Fin 4) ↔ Perm.sign σ = 1 :=
   Equiv.Perm.mem_alternatingGroup
 
+/-- Two anticommuting axes beget a third. The product of two anticommuting square roots of −1 is again a square root
+  of −1 and anticommutes with both, so an algebra that composes more than one line carries at least three axes; with
+  the wall (`Furqan.no_four_imaginary_axes`) it carries exactly three. Any ring, no other hypothesis. -/
+theorem two_axes_beget_a_third {R : Type*} [Ring R] (i j : R) (hi : i * i = -1) (hj : j * j = -1)
+    (hij : i * j = -(j * i)) :
+    (i * j) * (i * j) = -1 ∧ i * (i * j) = -((i * j) * i) ∧ j * (i * j) = -((i * j) * j) := by
+  have hji : j * i = -(i * j) := by rw [hij, neg_neg]
+  refine ⟨?_, ?_, ?_⟩
+  · calc (i * j) * (i * j) = i * (j * i) * j := by simp only [mul_assoc]
+      _ = -((i * i) * (j * j)) := by rw [hji]; simp only [mul_neg, neg_mul, mul_assoc]
+      _ = -1 := by rw [hi, hj]; simp
+  · calc i * (i * j) = (i * i) * j := by rw [mul_assoc]
+      _ = -j := by rw [hi]; simp
+      _ = -((i * j) * i) := by
+          rw [mul_assoc, hji]; simp only [mul_neg, ← mul_assoc, hi]; simp
+  · calc j * (i * j) = (j * i) * j := by rw [mul_assoc]
+      _ = i := by rw [hji]; simp only [neg_mul, mul_assoc, hj]; simp
+      _ = -((i * j) * j) := by rw [mul_assoc, hj]; simp
+
 end Completion
 
 
@@ -1322,6 +1341,9 @@ end Completion
 
 /-- info: 'Furqan.no_four_imaginary_axes' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Furqan.no_four_imaginary_axes
+
+/-- info: 'Completion.two_axes_beget_a_third' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Completion.two_axes_beget_a_third
 
 /-- info: 'Furqan.axis_count_is_three' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Furqan.axis_count_is_three
