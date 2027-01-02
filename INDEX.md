@@ -230,6 +230,12 @@ S | 2026-12-05 | 4e70f21 | SEAT | LIB | Publication Library/Philosophy/Logic and
 S | 2026-12-05 | 4e70f21 | SEAT | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Trisductive_Completion_Seal_CC.lean | lean kernel, sha 0ff9b286, 1361 lines
 S | 2026-12-05 | 278f350 | SUPERSEDE | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Deduction_Induction_Abduction_and_Epistemic_Completion_by_Trisduction_v2_0_0_CC_Journal.pdf | journal pdf, sha 4b9961c6, 28p, sealed edition
 S | 2026-12-05 | 278f350 | SUPERSEDE | LIB | Publication Library/Philosophy/Logic and Epistemology/Epistemic Completion/Trisductive_Completion_Seal_CC.lean | lean kernel, sha aade6b90, 1383 lines, forty pins
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/A_Theorem_Grade_Proof_of_the_Identity_of_the_Generalized_Riemann_Hypothesis_v1_2_0_CC.md | master md, sha 864e1e19, edition 1.2.0, doi 10.5281/zenodo.25055112
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/A_Theorem_Grade_Proof_of_the_Identity_of_the_Generalized_Riemann_Hypothesis_v1_2_0_CC_Journal.pdf | journal pdf, sha 6880378d, 29p, master edition 1.2.0, doi 10.5281/zenodo.25055112
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/A_Theorem_Grade_Proof_of_the_Identity_of_the_Generalized_Riemann_Hypothesis_v1_2_0_CC_Human_Readable.pdf | human readable pdf, sha a23ebd2e, 11p, edition 1.2.0
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/A_Theorem_Grade_Proof_of_the_Identity_of_the_Generalized_Riemann_Hypothesis_v1_2_0_CC_Human_Readable_LaTeX.zip | latex source zip, sha 54bfd7b0, edition 1.2.0
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/GRH_Transfer_Bridge_v1_2_0_CC.zip | transfer bridge zip, sha 6b6216c8, edition 1.2.0, manifest verified
+S | 2027-01-01 | be72c33 | SEAT | LIB | Publication Library/Mathematics/Number Theory/Generalized Riemann Hypothesis/GRH_Transfer_Bridge_v1_2_0_CC.sha256 | sha256 sidecar, sha 466fe807, edition 1.2.0
 
 ## MAP | regenerated | one line per live path
 # M | REG | path | kind | ver | blob8 | bytes | moved | what
